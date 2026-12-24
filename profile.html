@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ka">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>პროფილი | BMA</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="index.css"><link rel="icon" type="image/svg+xml" href="./SVG/bma-emblem.svg"></head>
+<body data-page="profile">
+<div class="site-loader" id="siteLoader" role="status" aria-live="polite" aria-label="იტვირთება..." hidden>
+  <div class="site-loader-card">
+    <div class="site-loader-emblem" aria-hidden="true"><span>∞</span></div>
+    <strong class="site-loader-brand">BMA <span>| ბმა</span></strong>
+    <p class="site-loader-message">ერთად — უკეთესი მომავლისთვის</p>
+    <div class="site-loader-progress" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+<header class="topbar"><div class="nav-wrap">
+<a class="brand" href="index.html"><img class="brand-mark is-light-asset" data-brand-logo="true" src="/assets/aistudio/BMA22_952c2852.png" alt="BMA logo"><span class="brand-copy"><strong>BMA | ბმა</strong><small>ერთადერთი მეორესთვის...</small></span></a>
+<nav class="main-nav" aria-label="მთავარი ნავიგაცია"><a href="index.html">მთავარი</a><a href="animals.html">ცხოველები</a><a href="books.html">წიგნები</a><a href="help.html">სოციალური დახმარება</a><a href="shelters.html">თავშესაფრები</a><a href="events.html">მოვლენები</a></nav>
+<div class="nav-actions"><button class="login-button" type="button">ავტორიზაცია · რეგისტრაცია</button><button class="create-button page-create" type="button"><span>＋</span> განცხადების დამატება</button><button class="menu-button" type="button" aria-label="მენიუ"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button></div>
+</div></header>
+<main class="page-main">
+  <section class="page-hero"><h1 id="pageHeading">მომხმარებლის პროფილი</h1><p id="pageDescription">იხილეთ მომხმარებლის საკონტაქტო ინფორმაცია და განცხადებები.</p></section>
+  <section class="page-container">
+    <div class="profile-layout">
+      <section class="profile-card">
+        <div class="profile-avatar-wrap">
+          <img class="profile-avatar" id="profileAvatar" alt="პროფილის ფოტო" hidden>
+          <span class="profile-avatar profile-avatar-fallback" id="profileAvatarFallback"></span>
+        </div>
+        <h2 id="profileName"></h2>
+        <p class="profile-since" id="profileSince"></p>
+        <div class="profile-contacts" id="profileContacts"></div>
+        <a class="primary-card-button profile-message-button" id="profileMessage" href="messages.html">შეტყობინების გაგზავნა</a>
+        <a class="secondary-card-button profile-inbox-button" id="myMessagesLink" href="messages.html?from=profile" hidden>ჩემი შეტყობინებები</a>
+        <button class="secondary-card-button profile-edit-button" id="editProfileButton" type="button" hidden>პროფილის რედაქტირება</button>
+        <button class="logout-button" id="logoutButton" type="button" hidden>ანგარიშიდან გასვლა</button>
+        <button class="account-delete-button" id="deleteAccountButton" type="button" hidden>ანგარიშის წაშლა</button>
+        <p class="account-delete-error" id="accountDeleteError" role="alert" hidden></p>
+      </section>
+      <section class="profile-posts-section">
+        <div class="section-heading"><div><p class="section-kicker">განცხადებები</p><h2 id="profilePostsHeading">მომხმარებლის განცხადებები</h2></div></div>
+        <div class="profile-posts" id="profilePosts"></div>
+        <div class="empty-state" id="profilePostsEmpty" hidden>ამ მომხმარებელს განცხადებები ჯერ არ აქვს.</div>
+      </section>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <a class="footer-brand" href="index.html"><strong>BMA | ბმა</strong><span>ერთად — უკეთესი მომავლისთვის</span></a>
+    <nav class="footer-nav" aria-label="ფუტერის ნავიგაცია">
+      <a href="index.html">მთავარი</a>
+      <a href="animals.html">ცხოველები</a>
+      <a href="books.html">წიგნები</a>
+      <a href="help.html">სოციალური დახმარება</a>
+      <a href="shelters.html">თავშესაფრები</a>
+      <a href="events.html">მოვლენები</a>
+    </nav>
+    <small class="footer-copy">© 2026 BMA · ყველა უფლება დაცულია.</small>
+  </div>
+</footer>
+<div class="modal-backdrop profile-edit-backdrop" id="profileEditBackdrop" hidden>
+  <form class="modal profile-edit-form" id="editProfileForm" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle">
+    <button class="modal-close" id="closeProfileEdit" type="button" aria-label="დახურვა">×</button>
+    <h2 id="editProfileTitle">პროფილის რედაქტირება</h2>
+    <label>სახელი<input name="name" required minlength="2" maxlength="40"></label>
+    <label>პროფილის ფოტო<input name="profilePicture" type="file" accept="image/*,.png,.jpg,.jpeg"></label>
+    <small class="upload-hint">აირჩიეთ JPG ან PNG პროფილის ფოტო.</small>
+    <div class="remove-profile-picture-control" id="removeProfilePictureOption" hidden>
+      <button class="remove-profile-picture-button" id="removeProfilePictureButton" type="button" aria-pressed="false">პროფილის ფოტოს წაშლა</button>
+      <span class="remove-profile-picture-hint" id="removeProfilePictureHint" aria-live="polite" hidden>ფოტო წაიშლება ცვლილებების შენახვისას.</span>
+    </div>
+    <label>მდებარეობა<input name="location" list="georgianLocations" required minlength="2" maxlength="80" placeholder="მაგ: თბილისი, ვაკე"></label>
+    <datalist id="georgianLocations">
+      <option value="თბილისი"></option>
+      <option value="თბილისი, ვაკე"></option>
+      <option value="თბილისი, საბურთალო"></option>
+      <option value="თბილისი, გლდანი"></option>
+      <option value="თბილისი, დიდუბე"></option>
+      <option value="თბილისი, ისანი"></option>
+      <option value="თბილისი, სამგორი"></option>
+      <option value="თბილისი, ნაძალადევი"></option>
+      <option value="თბილისი, მთაწმინდა"></option>
+      <option value="თბილისი, ჩუღურეთი"></option>
+      <option value="თბილისი, კრწანისი"></option>
+      <option value="ბათუმი"></option>
+      <option value="ქუთაისი"></option>
+      <option value="რუსთავი"></option>
+      <option value="გორი"></option>
+      <option value="ზუგდიდი"></option>
+      <option value="ფოთი"></option>
+      <option value="თელავი"></option>
+      <option value="ხაშური"></option>
+      <option value="მცხეთა"></option>
+    </datalist>
+    <label>ტელეფონის ნომერი<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="მაგ: +995 555 123 456"></label>
+    <div class="form-row">
+      <label>Facebook<input name="facebook" type="text" maxlength="120" placeholder="@username ან facebook.com/..."></label>
+      <label>Instagram<input name="instagram" type="text" maxlength="120" placeholder="@username ან instagram.com/..."></label>
+    </div>
+    <p class="form-error" id="profileError" role="alert"></p>
+    <div class="profile-form-actions"><button class="submit-button" type="submit">ცვლილებების შენახვა</button><button class="secondary-card-button" id="cancelProfileEdit" type="button">გაუქმება</button></div>
+  </form>
+</div>
+<script src="loading.js"></script><script src="translations.js"></script><script src="account.js"></script><script src="posts-service.js"></script><script src="maps-picker.js"></script><script src="post-media.js"></script><script src="pages.js"></script><script src="confirm.js"></script><script src="profile.js"></script>
+</body></html>

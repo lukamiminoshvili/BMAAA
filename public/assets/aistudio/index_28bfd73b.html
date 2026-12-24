@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ka">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BMA | ბმა</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="icon" type="image/x-icon" href="./SVG/Glossy BMA Infinity Emblem (1).png">
+</head>
+
+<body data-page="home">
+  <div class="site-loader" id="siteLoader" role="status" aria-live="polite" aria-label="იტვირთება..." hidden>
+    <div class="site-loader-card">
+      <div class="site-loader-emblem" aria-hidden="true"><span>∞</span></div>
+      <strong class="site-loader-brand">BMA <span>| ბმა</span></strong>
+      <p class="site-loader-message">ერთად — უკეთესი მომავლისთვის</p>
+      <div class="site-loader-progress" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="nav-wrap">
+      <a class="brand" href="index.html" aria-label="BMA მთავარი">
+        <img class="brand-mark" src="SVG/Glossy BMA Infinity Emblem (1).png" alt="BMA logo">
+        <span class="brand-copy">
+          <strong>BMA | ბმა</strong>
+          <small>ერთად — უკეთესი მომავლისთვის</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="მთავარი ნავიგაცია">
+        <a class="active" href="index.html">მთავარი</a>
+        <a href="animals.html">ცხოველები</a>
+        <a href="books.html">წიგნები</a>
+        <a href="help.html">დახმარება</a>
+        <a href="shelters.html">თავშესაფრები</a>
+        <a href="events.html">მოვლენები</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-button search-toggle" type="button" aria-label="ძიება">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+        </button>
+        <button class="login-button" type="button" data-open="auth">ავტორიზაცია <span>· რეგისტრაცია</span></button>
+        <button class="create-button" type="button" data-open="post"><span>＋</span> განცხადების დამატება</button>
+        <button class="menu-button" type="button" aria-label="მენიუ">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="home">
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-field">
+        <svg viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="m16 16 4 4"></path>
+        </svg>
+        <input id="globalSearch" type="search" placeholder="ძიება განცხადებებში, წიგნებში, ადგილმდებარეობაში...">
+        <button type="button" class="search-close" aria-label="დახურვა">×</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow">საზოგადოება · თანადგომა · ურთიერთდახმარება</p>
+        <h1>ერთმანეთის დახმარება გვაერთიანებს</h1>
+        <p class="hero-subtitle">იპოვეთ დაკარგული ცხოველი, გაუზიარეთ წიგნი სხვებს ან შესთავაზეთ დახმარება გაჭირვებულებს.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="primary-action" data-open="post">განცხადების დამატება</button>
+          <button type="button" class="secondary-action">ძიება</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="category-strip" aria-label="კატეგორიები">
+      <div class="container category-grid">
+        <button class="category-chip animals" type="button" data-category="animals">
+          <span class="chip-icon">🐾</span><strong>ცხოველები</strong>
+          <small>დაკარგული · ნაპოვნი · დახმარება</small>
+        </button>
+        <button class="category-chip books" type="button" data-category="books">
+          <span class="chip-icon">📚</span><strong>წიგნები</strong>
+          <small>გაჩუქება · გაცვლა · ძიება</small>
+        </button>
+        <button class="category-chip support" type="button" data-category="help">
+          <span class="chip-icon">🤝</span><strong>სოციალური მხარდაჭერა</strong>
+          <small>დახმარების შეთავაზება · თხოვნა · მოხალისეობა</small>
+        </button>
+        <button class="category-chip shelter" type="button" data-category="shelters">
+          <span class="chip-icon">⌂</span><strong>თავშესაფარი</strong>
+          <small>ბავშვთა · ხანდაზმულთა · ცხოველთა</small>
+        </button>
+        <button class="category-chip events" type="button" data-category="events">
+          <span class="chip-icon">★</span><strong>მოვლენები</strong>
+          <small>მოხალისეობა · ღონისძიებები · სხვა</small>
+        </button>
+      </div>
+    </section>
+
+    <section class="content-section" id="latest-posts">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">01 · ახალი განცხადებები</p>
+            <h2>ბოლო განცხადებები</h2>
+          </div>
+          <div class="section-heading-actions">
+            <button class="text-button favorites-filter-button" id="favoritesToggle" type="button"
+              aria-pressed="false"><span aria-hidden="true">★</span> ჩემი ფავორიტები</button>
+            <button class="text-button" type="button" data-category="all">ყველას ნახვა <span>›</span></button>
+          </div>
+        </div>
+        <div class="post-grid" id="postGrid"></div>
+      </div>
+    </section>
+
+    <section class="content-section soft" id="animals">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">02 · ცხოველთა დახმარება</p>
+            <h2>დაკარგული და ნაპოვნი ცხოველები</h2>
+          </div>
+          <button class="text-button" type="button" data-category="animals">ყველას ნახვა <span>›</span></button>
+        </div>
+        <div class="mini-grid" id="animalGrid"></div>
+      </div>
+    </section>
+
+    <section class="content-section" id="books">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">03 · წიგნები</p>
+            <h2>წიგნების გაცვლა, გაჩუქება და ძიება</h2>
+          </div>
+          <button class="text-button" type="button" data-category="books">ყველას ნახვა <span>›</span></button>
+        </div>
+        <div class="mini-grid" id="bookGrid"></div>
+      </div>
+    </section>
+
+    <section class="content-section soft" id="help">
+      <div class="container">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">04 · სოციალური მხარდაჭერა</p>
+            <h2>დახმარება და თანადგომა</h2>
+          </div>
+          <button class="text-button" type="button" data-category="help">ყველას ნახვა <span>›</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <a class="footer-brand" href="index.html"><strong>BMA | ბმა</strong><span>ერთად — უკეთესი მომავლისთვის</span></a>
+      <nav class="footer-nav" aria-label="ფუტერის ნავიგაცია">
+        <a href="index.html">მთავარი</a>
+        <a href="animals.html">ცხოველები</a>
+        <a href="books.html">წიგნები</a>
+        <a href="help.html">დახმარება</a>
+        <a href="shelters.html">თავშესაფრები</a>
+        <a href="events.html">მოვლენები</a>
+      </nav>
+      <small class="footer-copy">© 2026 BMA · ყველა უფლება დაცულია.</small>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="postModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+      <button class="modal-close" type="button" aria-label="დახურვა">×</button>
+      <h2 id="postModalTitle">ახალი განცხადება</h2>
+      <p class="form-guidance" id="postFormRules">შეავსეთ ყველა სავალდებულო ველი. ვიდეო არასავალდებულოა.</p>
+      <form id="postForm" aria-describedby="postFormRules">
+        <label><span class="field-label">სათაური<span class="required-mark" aria-hidden="true">*</span></span><input
+            name="title" required maxlength="80" placeholder="მაგ: დაკარგული კატა"></label>
+        <div class="form-row">
+          <label><span class="field-label">კატეგორია<span class="required-mark" aria-hidden="true">*</span></span>
+            <select name="category" required>
+              <option value="" disabled selected>აირჩიეთ კატეგორია</option>
+              <option value="animals">ცხოველები</option>
+              <option value="books">წიგნები</option>
+              <option value="help">დახმარება</option>
+              <option value="shelters">თავშესაფარი</option>
+              <option value="events">მოვლენები</option>
+            </select>
+          </label>
+          <label><span class="field-label">სტატუსი<span class="required-mark" aria-hidden="true">*</span></span>
+            <select name="status" required>
+              <option value="" disabled selected>აირჩიეთ სტატუსი</option>
+            </select>
+          </label>
+        </div>
+        <label><span class="field-label">მდებარეობა<span class="required-mark" aria-hidden="true">*</span></span><input
+            name="location" required placeholder="რაიონი ან მისამართი"></label>
+        <label><span class="field-label">აღწერა<span class="required-mark" aria-hidden="true">*</span></span><textarea
+            name="description" required rows="4" placeholder="დაწერეთ დამატებითი ინფორმაცია"></textarea></label>
+        <label><span class="field-label"><span id="photoFieldLabel">ატვირთეთ ფოტოები (არასავალდებულო)</span><span
+              class="required-mark" id="photoRequiredMark" aria-hidden="true" hidden>*</span></span>
+          <input name="photos" type="file" accept="image/*" multiple aria-describedby="photoHelp">
+        </label>
+        <small class="upload-hint" id="photoHelp">ფოტოს ატვირთვა არასავალდებულოა. შეგიძლიათ ატვირთოთ მაქსიმუმ 5
+          ფოტო.</small>
+        <label><span class="field-label">ვიდეო (არასავალდებულო)</span>
+          <input name="video" type="file" accept="video/*" aria-describedby="videoHelp">
+        </label>
+        <small class="upload-hint" id="videoHelp">შეგიძლიათ ატვირთოთ მაქსიმუმ 1 ვიდეო.</small>
+        <div class="image-preview" id="imagePreview" hidden>
+          <div class="media-preview-list" id="mediaPreviewList"></div>
+        </div>
+        <p class="form-error" id="formError"></p>
+        <button class="submit-button" type="submit">გამოქვეყნება</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authModal" hidden>
+    <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="modal-close" type="button" aria-label="დახურვა">×</button>
+      <h2 id="authTitle">ავტორიზაცია</h2>
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" type="button" data-auth-tab="login">შესვლა</button>
+        <button class="auth-tab" type="button" data-auth-tab="register">რეგისტრაცია</button>
+      </div>
+      <p class="form-error" id="authError" role="alert"></p>
+      <form id="loginForm">
+        <label>ელფოსტა<input name="email" type="email" required autocomplete="email"
+            placeholder="name@example.com"></label>
+        <label>პაროლი<input name="password" type="password" required autocomplete="current-password"
+            placeholder="••••••••"></label>
+        <button class="submit-button" type="submit">შესვლა</button>
+      </form>
+      <form id="registerForm" hidden>
+        <label>სახელი<input name="name" required minlength="2" maxlength="40"
+            pattern="[\p{L}][\p{L}\p{M}'’ \u002D]{1,39}"
+            title="სახელი უნდა შეიცავდეს 2–40 ქართულ ან ლათინურ ასოს; დაშვებულია გამოტოვება, დეფისი და აპოსტროფი."
+            autocomplete="name" placeholder="თქვენი სახელი"></label>
+        <label>ელფოსტა<input name="email" type="email" required pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}"
+            title="შეიყვანეთ ელფოსტის სწორი ფორმატი." autocomplete="email" placeholder="name@example.com"></label>
+        <label>პაროლი<input name="password" type="password" required minlength="8"
+            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+            title="პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს, დიდ და პატარა ლათინურ ასოს, ციფრსა და სიმბოლოს."
+            autocomplete="new-password" placeholder="8+ სიმბოლო, დიდი/პატარა ასო, ციფრი და სიმბოლო"></label>
+        <button class="submit-button" type="submit">ანგარიშის შექმნა</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="loading.js"></script>
+  <script src="translations.js"></script>
+  <script src="account.js"></script>
+  <script src="post-media.js"></script>
+  <script src="animal-posts.js"></script>
+  <script src="index.js"></script>
+  <script src="confirm.js"></script>
+  <script src="post-details.js"></script>
+</body>
+
+</html>

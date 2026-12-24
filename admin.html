@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ka">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>მოდერაციის პანელი | BMA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="icon" type="image/svg+xml" href="./SVG/bma-emblem.svg">
+</head>
+
+<body data-page="admin">
+  <div class="site-loader" id="siteLoader" role="status" aria-live="polite" aria-label="იტვირთება..." hidden>
+    <div class="site-loader-card">
+      <div class="site-loader-emblem" aria-hidden="true"><span>∞</span></div>
+      <strong class="site-loader-brand">BMA <span>| ბმა</span></strong>
+      <p class="site-loader-message">ერთად — უკეთესი მომავლისთვის</p>
+      <div class="site-loader-progress" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="nav-wrap">
+      <a class="brand" href="index.html" aria-label="BMA მთავარი">
+        <img class="brand-mark is-light-asset" data-brand-logo="true" src="/assets/aistudio/BMA22_952c2852.png" alt="BMA logo">
+        <span class="brand-copy">
+          <strong>BMA | ბმა</strong>
+          <small>ერთად — უკეთესი მომავლისთვის</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="მთავარი ნავიგაცია">
+        <a href="index.html">მთავარი</a>
+        <a href="animals.html">ცხოველები</a>
+        <a href="books.html">წიგნები</a>
+        <a href="help.html">სოციალური დახმარება</a>
+        <a href="shelters.html">თავშესაფრები</a>
+        <a href="events.html">მოვლენები</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="login-button" type="button">ავტორიზაცია <span>· რეგისტრაცია</span></button>
+        <button class="create-button page-create" type="button"><span>＋</span> განცხადების დამატება</button>
+        <button class="menu-button" type="button" aria-label="მენიუ">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <section class="page-hero">
+      <h1>მოდერატორის პანელი</h1>
+      <p>გადახედეთ მომხმარებლების მიერ გამოგზავნილ განცხადებებს და დაადასტურეთ ან უარყავით ისინი გამოქვეყნებამდე.</p>
+    </section>
+
+    <section class="page-container">
+      <section class="admin-auth-wrap" id="adminAuthWrap" hidden>
+        <h2 id="adminAuthTitle">მოდერატორის შესვლა</h2>
+        <p class="admin-auth-subtitle" id="adminAuthSubtitle">შედით Supabase-ის მოდერატორის ანგარიშით მოლოდინში მყოფი განცხადებების სამართავად.</p>
+        <form class="admin-auth-form" id="adminAuthForm">
+          <label>
+            <span>ელფოსტა</span>
+            <input name="email" type="email" required autocomplete="email" placeholder="moderator@example.com">
+          </label>
+          <label>
+            <span>პაროლი</span>
+            <input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••">
+          </label>
+          <p class="form-error" id="adminAuthError" role="alert"></p>
+          <button class="submit-button" id="adminAuthSubmit" type="submit">შესვლა</button>
+        </form>
+      </section>
+
+      <section class="admin-workspace" id="adminWorkspace" hidden>
+        <div class="admin-header-bar">
+          <div class="admin-stats">
+            <div class="admin-stat"><strong id="pendingCount">0</strong><span>მოლოდინში მყოფი</span></div>
+            <div class="admin-stat"><strong id="approvedCount">0</strong><span>დადასტურებული</span></div>
+            <div class="admin-stat"><strong id="rejectedCount">0</strong><span>უარყოფილი</span></div>
+          </div>
+          <div class="admin-session-box">
+            <span class="admin-session-email" id="adminSessionEmail"></span>
+            <button class="admin-logout-button" id="adminLogoutButton" type="button">ანგარიშიდან გასვლა</button>
+          </div>
+        </div>
+
+        <div class="page-toolbar">
+          <div class="filter-list" id="adminFilterList">
+            <button class="filter-button active" type="button" data-status="pending">მოლოდინში მყოფი</button>
+            <button class="filter-button" type="button" data-status="approved">დადასტურებული</button>
+            <button class="filter-button" type="button" data-status="rejected">უარყოფილი</button>
+          </div>
+        </div>
+
+        <div class="admin-grid" id="adminGrid"></div>
+        <div class="empty-state" id="adminEmptyState" hidden>მოლოდინში მყოფი განცხადებები ამჟამად არ არის.</div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <a class="footer-brand" href="index.html"><strong>BMA | ბმა</strong><span>ერთად — უკეთესი მომავლისთვის</span></a>
+      <nav class="footer-nav" aria-label="ფუტერის ნავიგაცია">
+        <a href="index.html">მთავარი</a>
+        <a href="animals.html">ცხოველები</a>
+        <a href="books.html">წიგნები</a>
+        <a href="help.html">სოციალური დახმარება</a>
+        <a href="shelters.html">თავშესაფრები</a>
+        <a href="events.html">მოვლენები</a>
+      </nav>
+      <small class="footer-copy">© 2026 BMA · ყველა უფლება დაცულია.</small>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="loading.js"></script>
+  <script src="translations.js"></script>
+  <script src="account.js"></script>
+  <script src="posts-service.js"></script>
+  <script src="maps-picker.js"></script>
+  <script src="post-media.js"></script>
+  <script src="pages.js"></script>
+  <script src="confirm.js"></script>
+  <script src="admin.js"></script>
+</body>
+
+</html>

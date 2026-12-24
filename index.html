@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ka">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BMA | ბმა</title>
+  <meta name="description" content="ერთმანეთის დახმარება გვაერთიანებს — დაკარგული და ნაპოვნი ცხოველები, წიგნების გაცვლა, სოციალური მხარდაჭერა, თავშესაფრები და მოვლენები.">
+  <meta property="og:title" content="BMA | ბმა">
+  <meta property="og:description" content="ერთმანეთის დახმარება გვაერთიანებს — დაკარგული და ნაპოვნი ცხოველები, წიგნების გაცვლა, სოციალური მხარდაჭერა, თავშესაფრები და მოვლენები.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="icon" type="image/svg+xml" href="./SVG/bma-emblem.svg">
+</head>
+
+<body data-page="home">
+  <div class="site-loader bma-splash" id="siteLoader" role="status" aria-live="polite" aria-label="BMA | ბმა" hidden>
+    <div class="bma-splash-stage">
+      <!-- Configurable logo slot: swap src to replace the startup logo -->
+      <div class="bma-splash-logo-wrap" id="splashLogoWrap">
+        <img
+          class="bma-splash-logo is-light-asset"
+          id="splashLogoImg"
+          data-splash-logo="true"
+          src="/assets/aistudio/BMA22_952c2852.png"
+          alt="BMA"
+          decoding="async"
+        >
+      </div>
+
+      <!-- Playful winking dog illustration with tongue sticking out -->
+      <div class="bma-splash-dog-wrap" id="splashDogWrap" aria-hidden="true">
+        <svg class="bma-splash-dog" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Soft ground shadow -->
+          <ellipse class="dog-shadow" cx="110" cy="178" rx="54" ry="9" fill="#07966b" fill-opacity="0.12"/>
+          <!-- Main playful head group -->
+          <g class="dog-head-group">
+            <!-- Left floppy ear (perks up slightly) -->
+            <g class="dog-ear-left">
+              <path d="M58 66C36 62 22 86 28 112C33 130 50 132 58 116L62 78Z" fill="#c98850" stroke="#172a26" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M48 80C39 86 36 102 42 112" stroke="#9e6231" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+            </g>
+            <!-- Right floppy ear (playfully cocked) -->
+            <g class="dog-ear-right">
+              <path d="M162 66C184 62 198 86 192 112C187 130 170 132 162 116L158 78Z" fill="#c98850" stroke="#172a26" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M172 80C181 86 184 102 178 112" stroke="#9e6231" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+            </g>
+
+            <!-- Small neck & BMA brand collar -->
+            <path d="M76 142C76 156 88 168 110 168C132 168 144 156 144 142Z" fill="#e9b884" stroke="#172a26" stroke-width="4.2"/>
+            <path d="M74 146C92 158 128 158 146 146" stroke="#07966b" stroke-width="10" stroke-linecap="round"/>
+            <path d="M74 146C92 158 128 158 146 146" stroke="#172a26" stroke-width="2.4" stroke-linecap="round" opacity="0.35"/>
+            <circle cx="110" cy="161" r="8.5" fill="#fbbf24" stroke="#172a26" stroke-width="3"/>
+            <circle cx="110" cy="161" r="2.2" fill="#fff"/>
+
+            <!-- Face shape -->
+            <path d="M58 84C58 50 81 32 110 32C139 32 162 50 162 84V112C162 140 139 156 110 156C81 156 58 140 58 112V84Z" fill="#e9b884" stroke="#172a26" stroke-width="4.5" stroke-linejoin="round"/>
+
+            <!-- Cute lighter brow/forehead patch -->
+            <path d="M110 36C96 36 86 48 86 64C86 78 96 86 110 86C124 86 134 78 134 64C134 48 124 36 110 36Z" fill="#f7dec0" opacity="0.72"/>
+
+            <!-- Cream muzzle -->
+            <ellipse cx="110" cy="122" rx="34" ry="25" fill="#fff5e9" stroke="#172a26" stroke-width="3.2"/>
+
+            <!-- Cute rosy cheeks -->
+            <ellipse cx="76" cy="112" rx="9" ry="5.5" fill="#f47285" opacity="0.36"/>
+            <ellipse cx="144" cy="112" rx="9" ry="5.5" fill="#f47285" opacity="0.36"/>
+
+            <!-- Playful eyebrows -->
+            <path class="dog-brow-left" d="M77 73C82 67 90 67 95 72" stroke="#172a26" stroke-width="4" stroke-linecap="round"/>
+            <path class="dog-brow-right" d="M125 69C131 63 139 64 144 70" stroke="#172a26" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- Left eye (winks playfully!) -->
+            <g class="dog-eye-left-open">
+              <circle cx="87" cy="91" r="8.5" fill="#172a26"/>
+              <circle cx="90" cy="88" r="3" fill="#ffffff"/>
+            </g>
+            <g class="dog-eye-left-wink">
+              <path d="M77 92C82 84 92 84 97 92" stroke="#172a26" stroke-width="4.8" stroke-linecap="round"/>
+              <path d="M75 88L79 90" stroke="#172a26" stroke-width="2.8" stroke-linecap="round"/>
+            </g>
+
+            <!-- Right eye (sparkly happy open eye) -->
+            <g class="dog-eye-right">
+              <circle cx="133" cy="91" r="9" fill="#172a26"/>
+              <circle cx="136.2" cy="87.5" r="3.2" fill="#ffffff"/>
+              <circle cx="130" cy="94" r="1.4" fill="#ffffff"/>
+            </g>
+
+            <!-- Glossy nose -->
+            <path d="M97 109C97 103.5 102.5 100 110 100C117.5 100 123 103.5 123 109C123 115 116 119 110 119C104 119 97 115 97 109Z" fill="#172a26"/>
+            <ellipse cx="105" cy="105.5" rx="4.2" ry="2.2" fill="#ffffff" opacity="0.48"/>
+
+            <!-- Nose bridge line -->
+            <path d="M110 119V127" stroke="#172a26" stroke-width="3.8" stroke-linecap="round"/>
+
+            <!-- Playful sticking-out tongue -->
+            <g class="dog-tongue">
+              <path d="M100 128C100 128 99 149 110 151C121 153 122 135 120 128Z" fill="#f46c80" stroke="#172a26" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M110 131V143" stroke="#d4455d" stroke-width="2.6" stroke-linecap="round"/>
+              <ellipse cx="106" cy="139" rx="2.2" ry="3.2" fill="#ff9ead" opacity="0.6"/>
+            </g>
+
+            <!-- Smiling muzzle curves -->
+            <path d="M91 124C95 132 104 132 110 126C116 132 125 132 129 124" stroke="#172a26" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+            <!-- Little playful sparkle marks near wink -->
+            <path class="dog-sparkle" d="M52 54L55 61L62 64L55 67L52 74L49 67L42 64L49 61L52 54Z" fill="#07966b"/>
+            <circle class="dog-sparkle dog-sparkle-dot" cx="168" cy="48" r="4.5" fill="#fbbf24"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <header class="topbar reddit-topbar">
+    <div class="nav-wrap reddit-nav-wrap">
+      <div class="brand-cluster">
+        <button class="aside-drawer-toggle" id="asideDrawerToggle" type="button" aria-label="კატეგორიების მენიუ" aria-controls="leftAsideDrawer" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+        <a class="brand" href="index.html" aria-label="BMA მთავარი">
+          <img class="brand-mark is-light-asset" data-brand-logo="true" src="/assets/aistudio/BMA22_952c2852.png" alt="BMA logo">
+          <span class="brand-copy">
+            <strong>BMA | ბმა</strong>
+          </span>
+        </a>
+      </div>
+
+      <form class="header-search-bar" id="headerSearchForm" role="search" aria-label="ძიება განცხადებებში">
+        <svg class="header-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="m16 16 4 4"></path>
+        </svg>
+        <input id="headerSearchInput" type="search" placeholder="ძიება განცხადებებში, ქალაქში, კატეგორიაში..." autocomplete="off">
+        <button type="button" class="header-search-clear" id="headerSearchClear" aria-label="ძიების გასუფთავება" hidden>×</button>
+      </form>
+
+      <nav class="main-nav" aria-label="მთავარი ნავიგაცია">
+        <a class="active" href="index.html">მთავარი</a>
+        <a href="animals.html">ცხოველები</a>
+        <a href="books.html">წიგნები</a>
+        <a href="help.html">სოციალური დახმარება</a>
+        <a href="shelters.html">თავშესაფრები</a>
+        <a href="events.html">მოვლენები</a>
+      </nav>
+
+      <div class="nav-actions reddit-nav-actions">
+        <button class="icon-button search-toggle" type="button" aria-label="ძიება" title="ძიება">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+        </button>
+        <button class="login-button" type="button" data-open="auth">შესვლა</button>
+        <button class="menu-button" type="button" aria-label="მენიუ" title="მენიუ">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+        <button class="create-button" type="button" data-open="post"><span>＋</span> განცხადების დამატება</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="search-panel reddit-search-panel" id="searchPanel" hidden>
+    <div class="search-field">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <path d="m16 16 4 4"></path>
+      </svg>
+      <input id="globalSearch" type="search" placeholder="ძიება განცხადებებში, წიგნებში, ადგილმდებარეობაში...">
+      <button type="button" class="search-close" aria-label="დახურვა">×</button>
+    </div>
+  </div>
+
+  <div class="aside-drawer-backdrop" id="asideDrawerBackdrop" hidden></div>
+
+  <main id="home" class="reddit-shell">
+    <!-- Fixed Left Sidebar (Off-canvas drawer on phones & tablets) -->
+    <aside class="reddit-left" id="leftAsideDrawer" aria-label="სამართავი პანელი და კატეგორიები">
+      <div class="aside-drawer-header">
+        <span class="aside-drawer-title">BMA | ბმა</span>
+        <button type="button" class="aside-drawer-close" id="asideDrawerClose" aria-label="მენიუს დახურვა">×</button>
+      </div>
+      <div class="reddit-welcome-card">
+        <p class="reddit-welcome-eyebrow">საზოგადოება · ურთიერთდახმარება</p>
+        <h1>ერთმანეთის დახმარება გვაერთიანებს</h1>
+        <p class="reddit-welcome-text">იპოვეთ დაკარგული ცხოველი, გაუზიარეთ წიგნი სხვებს ან შესთავაზეთ დახმარება.</p>
+        <div class="reddit-welcome-actions">
+          <button type="button" class="reddit-pill-soft" data-open="post">განცხადების დამატება</button>
+          <button type="button" class="secondary-action reddit-pill-outline">ძიება</button>
+        </div>
+        <small class="reddit-welcome-note">BMA | ბმა · ერთად — უკეთესი მომავლისთვის</small>
+      </div>
+
+      <nav class="aside-drawer-links" aria-label="კატეგორიების სია">
+        <button type="button" class="aside-drawer-link active" data-category="all">◈ ყველა განცხადება</button>
+        <button type="button" class="aside-drawer-link" data-category="animals">🐾 ცხოველები</button>
+        <button type="button" class="aside-drawer-link" data-category="books">📚 წიგნები</button>
+        <button type="button" class="aside-drawer-link" data-category="help">🤝 სოციალური დახმარება</button>
+        <button type="button" class="aside-drawer-link" data-category="shelters">⌂ თავშესაფარი</button>
+        <button type="button" class="aside-drawer-link" data-category="events">★ მოვლენები</button>
+      </nav>
+
+      <!-- Radial Semi-Circular "Sun" Category Menu anchored flush to the far-left edge -->
+      <div class="sun-menu" id="sunMenu">
+        <button class="sun-trigger" type="button" id="sunTrigger" aria-expanded="false" aria-controls="sunRays" aria-label="კატეგორიები">
+          <span class="sun-trigger-icon" aria-hidden="true">☀</span>
+          <span class="sun-trigger-label">კატეგორიები</span>
+        </button>
+        <div class="sun-rays" id="sunRays" role="menu" aria-label="კატეგორიების ფილტრი">
+          <button class="sun-ray ray-0 active" type="button" role="menuitem" data-category="all" aria-pressed="true">
+            <span class="sun-ray-icon" aria-hidden="true">◈</span>
+            <span class="sun-ray-text">ყველა</span>
+          </button>
+          <button class="sun-ray ray-1" type="button" role="menuitem" data-category="animals" aria-pressed="false">
+            <span class="sun-ray-icon" aria-hidden="true">🐾</span>
+            <span class="sun-ray-text">ცხოველები</span>
+          </button>
+          <button class="sun-ray ray-2" type="button" role="menuitem" data-category="books" aria-pressed="false">
+            <span class="sun-ray-icon" aria-hidden="true">📚</span>
+            <span class="sun-ray-text">წიგნები</span>
+          </button>
+          <button class="sun-ray ray-3" type="button" role="menuitem" data-category="help" aria-pressed="false">
+            <span class="sun-ray-icon" aria-hidden="true">🤝</span>
+            <span class="sun-ray-text">დახმარება</span>
+          </button>
+          <button class="sun-ray ray-4" type="button" role="menuitem" data-category="shelters" aria-pressed="false">
+            <span class="sun-ray-icon" aria-hidden="true">⌂</span>
+            <span class="sun-ray-text">თავშესაფარი</span>
+          </button>
+          <button class="sun-ray ray-5" type="button" role="menuitem" data-category="events" aria-pressed="false">
+            <span class="sun-ray-icon" aria-hidden="true">★</span>
+            <span class="sun-ray-text">მოვლენები</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Independently Scrollable Center Feed Column -->
+    <section class="reddit-center" id="latest-posts" aria-label="განცხადებების ნაკადი">
+      <div class="reddit-feed-inner">
+        <div class="reddit-feed-toolbar">
+          <div class="reddit-toolbar-row">
+            <div class="reddit-toolbar-left">
+              <span class="reddit-feed-title">ბოლო განცხადებები</span>
+            </div>
+            <div class="section-heading-actions reddit-toolbar-actions">
+              <button class="text-button favorites-filter-button" id="favoritesToggle" type="button"
+                aria-pressed="false"><span aria-hidden="true">★</span> ფავორიტები</button>
+              <button class="text-button active" type="button" data-category="all" aria-pressed="true">ყველას ნახვა <span>›</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="post-grid reddit-post-stream" id="postGrid"></div>
+      </div>
+    </section>
+
+    <!-- Fixed Right Sidebar (Nearby Posts + Community Quote Card) -->
+    <aside class="reddit-right" aria-label="ახლოს მდებარე განცხადებები">
+      <div class="reddit-right-stack">
+        <div class="nearby-posts-panel" id="nearbyPostsPanel">
+          <div class="nearby-panel-header">
+            <h2 class="nearby-panel-heading">ახლოს მდებარე განცხადებები</h2>
+            <p class="nearby-location-label" id="nearbyLocationLabel"></p>
+          </div>
+          <div class="nearby-posts-list" id="nearbyPostsList" aria-live="polite"></div>
+        </div>
+
+        <aside class="right-quote-card" id="rightQuoteCarousel" role="region" aria-roledescription="carousel" aria-label="საზოგადოების გზავნილი">
+          <div class="right-quote-slides">
+            <div class="right-quote-slide is-active" data-quote-slide="0" role="group" aria-roledescription="slide" aria-label="1 / 2" aria-hidden="false">
+              <img class="right-quote-image" src="/assets/aistudio/image_5ade99ee.png" alt="ახალგაზრდა ეხმარება ხანდაზმულს ქუჩაში" loading="lazy">
+              <div class="right-quote-overlay">
+                <span class="right-quote-eyebrow">ერთად ერთმანეთისთვის</span>
+                <blockquote class="right-quote-text">„სიკეთე არასდროს იკარგება — ერთი ხელის გაწვდენით შეგიძლია ვიღაცის მთელი დღე გაათბო.“</blockquote>
+              </div>
+            </div>
+            <div class="right-quote-slide" data-quote-slide="1" role="group" aria-roledescription="slide" aria-label="2 / 2" aria-hidden="true">
+              <img class="right-quote-image is-centered" src="/assets/aistudio/image_d3ea1d5f.png" alt="BMA - დავეხმაროთ ერთმანეთს." loading="lazy">
+              <div class="right-quote-overlay is-brand">
+                <p class="right-quote-text right-quote-caption">BMA - დავეხმაროთ ერთმანეთს.</p>
+              </div>
+            </div>
+          </div>
+          <div class="right-quote-dots" role="tablist" aria-label="სლაიდების გადართვა">
+            <button type="button" class="right-quote-dot is-active" data-quote-target="0" role="tab" aria-selected="true" aria-label="სლაიდი 1"></button>
+            <button type="button" class="right-quote-dot" data-quote-target="1" role="tab" aria-selected="false" aria-label="სლაიდი 2"></button>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="reddit-sidebar-footer" aria-label="ფუტერის ნავიგაცია">
+        <nav class="reddit-footer-links">
+          <a href="index.html">მთავარი</a>
+          <a href="animals.html">ცხოველები</a>
+          <a href="books.html">წიგნები</a>
+          <a href="help.html">დახმარება</a>
+          <a href="shelters.html">თავშესაფრები</a>
+          <a href="events.html">მოვლენები</a>
+        </nav>
+        <small class="reddit-footer-copy">© 2026 BMA · ყველა უფლება დაცულია.</small>
+      </footer>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="postModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+      <button class="modal-close" type="button" aria-label="დახურვა">×</button>
+      <h2 id="postModalTitle">ახალი განცხადება</h2>
+      <p class="form-guidance" id="postFormRules">შეავსეთ ყველა სავალდებულო ველი და ატვირთეთ მინიმუმ 1 ფოტო (1–5) ან 1 ვიდეო.</p>
+      <form id="postForm" aria-describedby="postFormRules">
+        <input type="hidden" name="editPostId" id="editPostId" value="">
+        <input type="hidden" name="lat" id="postLatInput" value="">
+        <input type="hidden" name="lng" id="postLngInput" value="">
+        <input type="hidden" name="formattedAddress" id="postFormattedAddressInput" value="">
+        <label><span class="field-label">სათაური<span class="required-mark" aria-hidden="true">*</span></span><input
+            name="title" required maxlength="80" placeholder="მაგ: დაკარგული კატა"></label>
+        <div class="form-row">
+          <label><span class="field-label">კატეგორია<span class="required-mark" aria-hidden="true">*</span></span>
+            <select name="category" required>
+              <option value="" disabled selected>აირჩიეთ კატეგორია</option>
+              <option value="animals">ცხოველები</option>
+              <option value="books">წიგნები</option>
+              <option value="help">სოციალური დახმარება</option>
+              <option value="shelters">თავშესაფარი</option>
+              <option value="events">მოვლენები</option>
+            </select>
+          </label>
+          <label><span class="field-label">სტატუსი<span class="required-mark" aria-hidden="true">*</span></span>
+            <select name="status" required disabled>
+              <option value="" disabled selected>აირჩიეთ სტატუსი</option>
+            </select>
+          </label>
+        </div>
+        <label><span class="field-label">მდებარეობა<span class="required-mark" aria-hidden="true">*</span></span><input
+            name="location" id="postLocationInput" list="georgianLocations" required placeholder="ქალაქი, რაიონი ან მისამართი"></label>
+        <div class="gmp-picker-section">
+          <span class="field-label gmp-section-label">აირჩიეთ ზუსტი ლოკაცია რუკაზე</span>
+          <div id="postMapPickerHost" class="gmp-picker-host"></div>
+        </div>
+        <div class="phone-field-wrap">
+          <label for="postPhoneInput"><span class="field-label">ტელეფონის ნომერი<span class="required-mark" aria-hidden="true">*</span></span></label>
+          <div class="phone-input-group" id="postPhoneGroup">
+            <span class="phone-prefix" aria-hidden="true">+995</span>
+            <input id="postPhoneInput" name="phoneLocal" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="15" placeholder="555 12 34 56" aria-required="true" aria-describedby="phoneHelp phoneError">
+          </div>
+          <small class="upload-hint" id="phoneHelp">შეიყვანეთ მინიმუმ 9 ციფრი (+995 კოდი უკვე დამატებულია).</small>
+          <p class="form-error field-inline-error" id="phoneError" role="alert" hidden></p>
+        </div>
+        <label><span class="field-label">აღწერა<span class="required-mark" aria-hidden="true">*</span></span><textarea
+            name="description" required rows="4" placeholder="დაწერეთ დამატებითი ინფორმაცია"></textarea></label>
+        <div id="postMediaFieldsGroup">
+          <label><span class="field-label"><span id="photoFieldLabel">ატვირთეთ ფოტოები</span><span
+                class="required-mark" id="photoRequiredMark" aria-hidden="true" hidden>*</span></span>
+            <input name="photos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-describedby="photoHelp">
+          </label>
+          <small class="upload-hint" id="photoHelp">აირჩიეთ 1–5 ფოტო (JPEG, PNG, WebP · მაქს. 5 MB თითო, სულ 20 MB). შეგიძლიათ დაამატოთ ეტაპობრივად.</small>
+          <label><span class="field-label">ვიდეოები</span>
+            <input name="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" multiple aria-describedby="videoHelp">
+          </label>
+          <small class="upload-hint" id="videoHelp">სურვილისამებრ დაამატეთ 1–3 ვიდეო (MP4, WebM ან MOV · მაქს. 50 MB თითო) — ფოტოებთან ერთად ან ცალკე.</small>
+          <div class="image-preview" id="imagePreview" hidden>
+            <div class="media-preview-list" id="mediaPreviewList"></div>
+          </div>
+        </div>
+        <p class="form-error" id="formError"></p>
+        <button class="submit-button" id="postSubmitButton" type="submit">გამოქვეყნება</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="authModal" hidden>
+    <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="modal-close" type="button" aria-label="დახურვა">×</button>
+      <h2 id="authTitle">ავტორიზაცია</h2>
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" type="button" data-auth-tab="login">შესვლა</button>
+        <button class="auth-tab" type="button" data-auth-tab="register">რეგისტრაცია</button>
+      </div>
+      <p class="form-error" id="authError" role="alert"></p>
+      <form id="loginForm">
+        <label>ელფოსტა<input name="email" type="email" required autocomplete="email"
+            placeholder="name@example.com"></label>
+        <label>პაროლი<input name="password" type="password" required autocomplete="current-password"
+            placeholder="••••••••"></label>
+        <button class="submit-button" type="submit">შესვლა</button>
+      </form>
+      <form id="registerForm" hidden>
+        <label>სახელი<input name="name" required minlength="2" maxlength="40"
+            pattern="[\p{L}][\p{L}\p{M}'’ \u002D]{1,39}"
+            title="სახელი უნდა შეიცავდეს 2–40 ქართულ ან ლათინურ ასოს; დაშვებულია გამოტოვება, დეფისი და აპოსტროფი."
+            autocomplete="name" placeholder="თქვენი სახელი"></label>
+        <label>ელფოსტა<input name="email" type="email" required pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}"
+            title="შეიყვანეთ ელფოსტის სწორი ფორმატი." autocomplete="email" placeholder="name@example.com"></label>
+        <label><span class="field-label">მდებარეობა<span class="required-mark" aria-hidden="true">*</span></span><input
+            name="location" list="georgianLocations" required minlength="2" maxlength="80" autocomplete="address-level2"
+            placeholder="მაგ: თბილისი, ვაკე"></label>
+        <label>პაროლი<input name="password" type="password" required minlength="8"
+            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}"
+            title="პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს, დიდ და პატარა ლათინურ ასოს, ციფრსა და სიმბოლოს."
+            autocomplete="new-password" placeholder="8+ სიმბოლო, დიდი/პატარა ასო, ციფრი და სიმბოლო"></label>
+        <button class="submit-button" type="submit">ანგარიშის შექმნა</button>
+      </form>
+      <datalist id="georgianLocations">
+        <option value="თბილისი"></option>
+        <option value="თბილისი, ვაკე"></option>
+        <option value="თბილისი, საბურთალო"></option>
+        <option value="თბილისი, გლდანი"></option>
+        <option value="თბილისი, დიდუბე"></option>
+        <option value="თბილისი, ისანი"></option>
+        <option value="თბილისი, სამგორი"></option>
+        <option value="თბილისი, ნაძალადევი"></option>
+        <option value="თბილისი, მთაწმინდა"></option>
+        <option value="თბილისი, ჩუღურეთი"></option>
+        <option value="თბილისი, კრწანისი"></option>
+        <option value="ბათუმი"></option>
+        <option value="ქუთაისი"></option>
+        <option value="რუსთავი"></option>
+        <option value="გორი"></option>
+        <option value="ზუგდიდი"></option>
+        <option value="ფოთი"></option>
+        <option value="თელავი"></option>
+        <option value="ხაშური"></option>
+        <option value="მცხეთა"></option>
+      </datalist>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="loading.js"></script>
+  <script src="translations.js"></script>
+  <script src="account.js"></script>
+  <script src="posts-service.js"></script>
+  <script src="maps-picker.js"></script>
+  <script src="post-media.js"></script>
+  <script src="animal-posts.js"></script>
+  <script src="index.js"></script>
+  <script src="confirm.js"></script>
+  <script src="post-details.js"></script>
+  <script>
+    (function () {
+      var sunMenu = document.getElementById("sunMenu");
+      var sunTrigger = document.getElementById("sunTrigger");
+      if (!sunMenu || !sunTrigger) return;
+
+      function setOpen(open) {
+        sunMenu.classList.toggle("is-open", open);
+        sunTrigger.setAttribute("aria-expanded", String(open));
+      }
+
+      sunTrigger.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setOpen(!sunMenu.classList.contains("is-open"));
+      });
+
+      document.addEventListener("click", function (event) {
+        if (!sunMenu.contains(event.target)) setOpen(false);
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") setOpen(false);
+      });
+
+      var activeCat = "all";
+      function syncRays(cat) {
+        activeCat = cat;
+        sunMenu.querySelectorAll(".sun-ray[data-category]").forEach(function (ray) {
+          var isMatch = ray.getAttribute("data-category") === cat;
+          ray.classList.toggle("active", isMatch);
+          ray.setAttribute("aria-pressed", String(isMatch));
+        });
+      }
+
+      document.querySelectorAll("[data-category]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var req = btn.getAttribute("data-category") || "all";
+          if (req === "all") {
+            syncRays("all");
+          } else {
+            syncRays(activeCat === req ? "all" : req);
+          }
+          if (btn.classList.contains("sun-ray")) {
+            setOpen(false);
+          }
+        });
+      });
+
+      var favBtn = document.getElementById("favoritesToggle");
+      if (favBtn) {
+        favBtn.addEventListener("click", function () {
+          if (favBtn.getAttribute("aria-pressed") === "true") {
+            sunMenu.querySelectorAll(".sun-ray").forEach(function (ray) {
+              ray.classList.remove("active");
+              ray.setAttribute("aria-pressed", "false");
+            });
+          } else {
+            syncRays(activeCat);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+
+</html>
