@@ -168,19 +168,38 @@
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
-  function mapSupabaseAuthError(data) {
+  function createAuthError(message, { status = null, code = "", rawMessage = "", endpoint = "", details = null } = {}) {
+    const error = new Error(message);
+    error.status = status;
+    error.code = code;
+    error.rawMessage = rawMessage || message;
+    error.endpoint = endpoint;
+    error.details = details;
+    return error;
+  }
+
+  function mapSupabaseAuthError(data, endpoint = "") {
     const raw = String(data?.error_description || data?.msg || data?.message || data?.error || "").trim();
-    const code = String(data?.error_code || data?.code || "").trim().toLowerCase();
+    const rawCode = String(
+      data?.error_code
+      || data?.code
+      || (typeof data?.error === "string" && /^[a-z0-9_]+$/i.test(data.error) ? data.error : "")
+      || ""
+    ).trim().toLowerCase();
+    const isSignupEndpoint = /^signup(?:$|\?)/i.test(String(endpoint || "").trim());
     const weakReasons = Array.isArray(data?.weak_password?.reasons)
       ? data.weak_password.reasons.filter(Boolean).join(", ")
       : "";
-    if (/invalid login credentials/i.test(raw) || code === "invalid_credentials") {
+    if (!isSignupEndpoint && (/invalid login credentials/i.test(raw) || rawCode === "invalid_credentials")) {
       return "ელფოსტა ან პაროლი არასწორია.";
     }
-    if (/email not confirmed/i.test(raw) || code === "email_not_confirmed") {
+    if (isSignupEndpoint && (/invalid login credentials/i.test(raw) || rawCode === "invalid_credentials")) {
+      return `რეგისტრაციის შეცდომა (${raw || rawCode}).`;
+    }
+    if (/email not confirmed/i.test(raw) || rawCode === "email_not_confirmed") {
       return "ელფოსტა დადასტურებული არ არის. შეამოწმეთ ფოსტა და დაადასტურეთ ანგარიში.";
     }
-    if (/user already registered|already been registered|email address.*exists/i.test(raw) || code === "user_already_exists" || code === "email_exists") {
+    if (/user already registered|already been registered|email address.*exists/i.test(raw) || rawCode === "user_already_exists" || rawCode === "email_exists") {
       return "ამ ელფოსტით ანგარიში უკვე არსებობს.";
     }
     if (/database error saving new user|handle_new_user|trigger/i.test(raw)) {
@@ -193,27 +212,29 @@
     if (/password should contain/i.test(raw)) {
       return `პაროლი არ აკმაყოფილებს უსაფრთხოების მოთხოვნებს: ${raw}`;
     }
-    if (/weak password|pwned|leaked|compromised/i.test(raw) || code === "weak_password") {
+    if (/weak password|pwned|leaked|compromised/i.test(raw) || rawCode === "weak_password") {
       const reasonSuffix = weakReasons ? ` (${weakReasons})` : "";
       return `ეს პაროლი ზედმეტად სუსტია ან ხშირად გამოიყენება. გთხოვთ აირჩიოთ უფრო ძლიერი პაროლი.${reasonSuffix}`;
     }
-    if (/signups not allowed|signup.*disabled/i.test(raw) || code === "signup_disabled") {
+    if (/signups not allowed|signup.*disabled/i.test(raw) || rawCode === "signup_disabled") {
       return "რეგისტრაცია დროებით გამორთულია.";
     }
     const waitMatch = raw.match(/after\s+(\d+)\s+seconds/i);
     if (waitMatch) {
       return `ძალიან ბევრი მცდელობაა. გთხოვთ სცადოთ ${waitMatch[1]} წამში.`;
     }
-    if (/rate limit|too many requests/i.test(raw) || code === "over_request_rate_limit" || code === "over_email_send_rate_limit") {
+    if (/rate limit|too many requests/i.test(raw) || rawCode === "over_request_rate_limit" || rawCode === "over_email_send_rate_limit") {
       return `ძალიან ბევრი მცდელობაა. გთხოვთ სცადოთ ცოტა მოგვიანებით.${raw ? ` (${raw})` : ""}`;
     }
-    if (/invalid email|unable to validate email|email address.*invalid/i.test(raw) || code === "email_address_invalid") {
+    if (/invalid email|unable to validate email|email address.*invalid/i.test(raw) || rawCode === "email_address_invalid") {
       return `შეიყვანეთ ელფოსტის სწორი ფორმატი.${raw ? ` (${raw})` : ""}`;
     }
     if (raw) {
-      return code ? `${raw} [${code}]` : raw;
+      return rawCode ? `${raw} [${rawCode}]` : raw;
     }
-    return code ? `ავტორიზაცია ვერ მოხერხდა (${code}).` : "ავტორიზაცია ვერ მოხერხდა.";
+    return rawCode
+      ? `${isSignupEndpoint ? "რეგისტრაცია" : "ავტორიზაცია"} ვერ მოხერხდა (${rawCode}).`
+      : `${isSignupEndpoint ? "რეგისტრაცია" : "ავტორიზაცია"} ვერ მოხერხდა.`;
   }
 
   async function supabaseAuthFetch(path, { method = "POST", body, accessToken = "" } = {}) {
@@ -237,9 +258,14 @@
       }
     }
     if (!response.ok) {
-      const code = String(data?.error_code || data?.code || "").trim();
-      const rawMessage = String(data?.error_description || data?.msg || data?.message || data?.error || "").trim();
-      const mapped = mapSupabaseAuthError(data);
+      const code = String(
+        data?.error_code
+        || data?.code
+        || (typeof data?.error === "string" && /^[a-z0-9_]+$/i.test(data.error) ? data.error : "")
+        || `HTTP_${response.status}`
+      ).trim();
+      const rawMessage = String(data?.error_description || data?.msg || data?.message || data?.error || text || "").trim();
+      const mapped = mapSupabaseAuthError(data, path);
       console.error("[BMA Auth Error]", {
         endpoint: path,
         status: response.status,
@@ -247,12 +273,13 @@
         message: rawMessage,
         details: data
       });
-      const error = new Error(mapped);
-      error.status = response.status;
-      error.code = code;
-      error.rawMessage = rawMessage;
-      error.details = data;
-      throw error;
+      throw createAuthError(mapped, {
+        status: response.status,
+        code,
+        rawMessage,
+        endpoint: path,
+        details: data
+      });
     }
     return data;
   }
@@ -558,22 +585,38 @@
     const normalizedEmail = String(email || "").trim().toLowerCase();
     const normalizedLocation = String(location || "").trim();
     if (!REGISTRATION_NAME_PATTERN.test(normalizedName)) {
-      throw new Error("სახელი უნდა შეიცავდეს 2–40 ქართულ ან ლათინურ ასოს; დაშვებულია გამოტოვება, დეფისი და აპოსტროფი.");
+      throw createAuthError(
+        "სახელი უნდა შეიცავდეს 2–40 ქართულ ან ლათინურ ასოს; დაშვებულია გამოტოვება, დეფისი და აპოსტროფი.",
+        { status: 400, code: "client_invalid_name", endpoint: "signup" }
+      );
     }
     if (!REGISTRATION_EMAIL_PATTERN.test(normalizedEmail)) {
-      throw new Error("შეიყვანეთ ელფოსტის სწორი ფორმატი.");
+      throw createAuthError(
+        "შეიყვანეთ ელფოსტის სწორი ფორმატი.",
+        { status: 400, code: "client_invalid_email", endpoint: "signup" }
+      );
     }
     if (!normalizedLocation || normalizedLocation.length < 2) {
-      throw new Error("მიუთითეთ თქვენი მდებარეობა (ქალაქი ან რაიონი).");
+      throw createAuthError(
+        "მიუთითეთ თქვენი მდებარეობა (ქალაქი ან რაიონი).",
+        { status: 400, code: "client_invalid_location", endpoint: "signup" }
+      );
     }
     const normalizedPassword = String(password ?? "").trim();
     if (normalizedPassword.length < 8) {
-      throw new Error("პაროლი მინიმუმ 8 სიმბოლოს უნდა შეიცავდეს.");
+      throw createAuthError(
+        "პაროლი მინიმუმ 8 სიმბოლოს უნდა შეიცავდეს.",
+        { status: 400, code: "client_password_too_short", endpoint: "signup" }
+      );
     }
     if (!REGISTRATION_PASSWORD_PATTERN.test(normalizedPassword)) {
-      throw new Error("პაროლი უნდა შეიცავდეს დიდ და პატარა ლათინურ ასოს და მინიმუმ ერთ ციფრს.");
+      throw createAuthError(
+        "პაროლი უნდა შეიცავდეს დიდ და პატარა ლათინურ ასოს და მინიმუმ ერთ ციფრს.",
+        { status: 400, code: "client_password_complexity", endpoint: "signup" }
+      );
     }
 
+    // Registration strictly calls the Supabase signup endpoint (never token?grant_type=password).
     const authData = await supabaseAuthFetch("signup", {
       method: "POST",
       body: {
@@ -611,7 +654,13 @@
 
     if (authData?.user?.id) {
       if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
-        throw new Error("ამ ელფოსტით ანგარიში უკვე არსებობს.");
+        throw createAuthError("ამ ელფოსტით ანგარიში უკვე არსებობს.", {
+          status: 409,
+          code: "user_already_exists",
+          rawMessage: "User already registered (empty identities)",
+          endpoint: "signup",
+          details: { hasUser: true, identitiesCount: 0 }
+        });
       }
       return {
         requiresConfirmation: true,
@@ -620,7 +669,18 @@
       };
     }
 
-    throw new Error("ანგარიშის შექმნა ვერ მოხერხდა.");
+    const detailMsg = String(authData?.error_description || authData?.msg || authData?.message || "").trim();
+    const detailCode = String(authData?.error_code || authData?.code || "signup_missing_user").trim();
+    throw createAuthError(
+      detailMsg || `ანგარიშის შექმნა ვერ მოხერხდა (${detailCode}).`,
+      {
+        status: Number(authData?.status) || 500,
+        code: detailCode,
+        rawMessage: detailMsg || "Missing user.id in signup response",
+        endpoint: "signup",
+        details: authData
+      }
+    );
   }
 
   async function login(email, password) {

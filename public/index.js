@@ -1039,11 +1039,20 @@ error.textContent="";
 const submit=loginFormEl.querySelector('[type="submit"]');
 submit.disabled=true;
 try{await window.BMAAuth.login(emailValue,passwordValue);await finishAuthentication()}
-catch(exception){error.textContent=exception.message||"ავტორიზაცია ვერ მოხერხდა."}
+catch(exception){
+const status=exception?.status??exception?.details?.status??null;
+const code=String(exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
+const raw=String(exception?.rawMessage||exception?.details?.error_description||exception?.details?.msg||exception?.details?.message||"").trim()||null;
+const endpoint=String(exception?.endpoint||"token?grant_type=password");
+const message=String(exception?.message||"").trim()||raw||(code?`ავტორიზაცია ვერ მოხერხდა (${code}).`:"ავტორიზაცია ვერ მოხერხდა.");
+console.error("[BMA Login Failed]",{endpoint,status,code,message,raw});
+error.textContent=message;
+}
 finally{submit.disabled=false;window.applyBmaLanguage?.()}
 });
 registerFormEl.addEventListener("submit",async event=>{
 event.preventDefault();
+if(registerFormEl.hidden)return;
 syncAuthFormValues(registerFormEl,authInputState.register);
 const nameValue=registerFormEl.elements.name?.value??authInputState.register.name;
 const emailValue=registerFormEl.elements.email?.value??authInputState.register.email;
@@ -1068,13 +1077,21 @@ return;
 await finishAuthentication();
 }
 catch(exception){
+const status=exception?.status??exception?.details?.status??null;
+const code=String(exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
+const raw=String(exception?.rawMessage||exception?.details?.error_description||exception?.details?.msg||exception?.details?.message||"").trim()||null;
+const endpoint=String(exception?.endpoint||"signup");
+const fallbackDetail=raw||(code?`რეგისტრაციის შეცდომა (${code}${status?`, HTTP ${status}`:""}).`:"");
+const displayMessage=String(exception?.message||"").trim()||fallbackDetail||"ანგარიშის შექმნა ვერ მოხერხდა.";
 console.error("[BMA Registration Failed]",{
-status:exception?.status,
-code:exception?.code,
-message:exception?.message,
-raw:exception?.rawMessage
+endpoint,
+status,
+code,
+message:displayMessage,
+raw,
+details:exception?.details??null
 });
-error.textContent=exception?.message||"ანგარიშის შექმნა ვერ მოხერხდა.";
+error.textContent=displayMessage;
 }
 finally{submit.disabled=false;window.applyBmaLanguage?.()}
 });
