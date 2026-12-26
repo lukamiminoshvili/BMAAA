@@ -13,7 +13,7 @@
 
   const REGISTRATION_NAME_PATTERN = /^[\p{L}][\p{L}\p{M}'’ -]{1,39}$/u;
   const REGISTRATION_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const REGISTRATION_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,}$/;
+  const REGISTRATION_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
   const profileCache = new Map();
   let profilesTableAvailable = true;
@@ -170,22 +170,33 @@
 
   function mapSupabaseAuthError(data) {
     const raw = String(data?.error_description || data?.msg || data?.message || data?.error || "").trim();
-    if (/invalid login credentials/i.test(raw)) {
+    const code = String(data?.error_code || data?.code || "").trim().toLowerCase();
+    if (/invalid login credentials/i.test(raw) || code === "invalid_credentials") {
       return "ელფოსტა ან პაროლი არასწორია.";
     }
-    if (/email not confirmed/i.test(raw)) {
+    if (/email not confirmed/i.test(raw) || code === "email_not_confirmed") {
       return "ელფოსტა დადასტურებული არ არის. შეამოწმეთ ფოსტა და დაადასტურეთ ანგარიში.";
     }
-    if (/user already registered|already been registered|email address.*exists/i.test(raw)) {
+    if (/user already registered|already been registered|email address.*exists/i.test(raw) || code === "user_already_exists" || code === "email_exists") {
       return "ამ ელფოსტით ანგარიში უკვე არსებობს.";
     }
-    if (/password should be at least|weak password/i.test(raw)) {
-      return "პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს, დიდ და პატარა ლათინურ ასოს, ციფრსა და სიმბოლოს.";
+    const minLengthMatch = raw.match(/password should be at least\s+(\d+)\s+characters/i);
+    if (minLengthMatch) {
+      return `პაროლი უნდა შეიცავდეს მინიმუმ ${minLengthMatch[1]} სიმბოლოს.`;
     }
-    if (/rate limit|too many requests/i.test(raw)) {
+    if (/password should contain/i.test(raw)) {
+      return `პაროლი არ აკმაყოფილებს უსაფრთხოების მოთხოვნებს: ${raw}`;
+    }
+    if (/weak password|pwned|leaked|compromised/i.test(raw) || code === "weak_password") {
+      return "ეს პაროლი ზედმეტად სუსტია ან ხშირად გამოიყენება. გთხოვთ აირჩიოთ უფრო ძლიერი პაროლი.";
+    }
+    if (/signups not allowed|signup.*disabled/i.test(raw) || code === "signup_disabled") {
+      return "რეგისტრაცია დროებით გამორთულია.";
+    }
+    if (/rate limit|too many requests/i.test(raw) || code === "over_request_rate_limit" || code === "over_email_send_rate_limit") {
       return "ძალიან ბევრი მცდელობაა. გთხოვთ სცადოთ ცოტა მოგვიანებით.";
     }
-    if (/invalid email|unable to validate email/i.test(raw)) {
+    if (/invalid email|unable to validate email/i.test(raw) || code === "email_address_invalid") {
       return "შეიყვანეთ ელფოსტის სწორი ფორმატი.";
     }
     return raw || "ავტორიზაცია ვერ მოხერხდა.";
@@ -214,6 +225,7 @@
     if (!response.ok) {
       const error = new Error(mapSupabaseAuthError(data));
       error.status = response.status;
+      error.code = data?.error_code || data?.code || "";
       throw error;
     }
     return data;
@@ -518,15 +530,19 @@
     if (!normalizedLocation || normalizedLocation.length < 2) {
       throw new Error("მიუთითეთ თქვენი მდებარეობა (ქალაქი ან რაიონი).");
     }
-    if (!REGISTRATION_PASSWORD_PATTERN.test(String(password || ""))) {
-      throw new Error("პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს, დიდ და პატარა ლათინურ ასოს, ციფრსა და სიმბოლოს.");
+    const normalizedPassword = String(password ?? "").trim();
+    if (normalizedPassword.length < 8) {
+      throw new Error("პაროლი მინიმუმ 8 სიმბოლოს უნდა შეიცავდეს.");
+    }
+    if (!REGISTRATION_PASSWORD_PATTERN.test(normalizedPassword)) {
+      throw new Error("პაროლი უნდა შეიცავდეს დიდ და პატარა ლათინურ ასოს და მინიმუმ ერთ ციფრს.");
     }
 
     const authData = await supabaseAuthFetch("signup", {
       method: "POST",
       body: {
         email: normalizedEmail,
-        password: String(password),
+        password: normalizedPassword,
         data: {
           name: normalizedName,
           full_name: normalizedName,
@@ -569,7 +585,7 @@
 
   async function login(email, password) {
     const normalizedEmail = String(email || "").trim().toLowerCase();
-    const rawPassword = String(password || "");
+    const rawPassword = String(password ?? "").trim();
     if (!REGISTRATION_EMAIL_PATTERN.test(normalizedEmail)) {
       throw new Error("შეიყვანეთ ელფოსტის სწორი ფორმატი.");
     }

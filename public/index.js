@@ -951,32 +951,75 @@ localStorage.removeItem("bmaAfterLoginUrl");
 if(next!=="index.html"&&next!==window.location.pathname.split("/").pop())window.location.href=next;
 }
 }
-document.getElementById("loginForm").addEventListener("submit",async event=>{
+const loginFormEl=document.getElementById("loginForm");
+const registerFormEl=document.getElementById("registerForm");
+const authInputState={
+login:{email:"",password:""},
+register:{name:"",email:"",location:"",password:""}
+};
+function syncAuthFormValues(form,bucket){
+if(!form)return;
+Object.keys(bucket).forEach(key=>{
+const field=form.elements[key];
+if(field&&typeof field.value==="string"){
+bucket[key]=field.value;
+}
+});
+}
+function bindAuthAutofillSync(form,bucket){
+if(!form)return;
+const sync=()=>syncAuthFormValues(form,bucket);
+["input","change"].forEach(evtName=>{
+form.addEventListener(evtName,event=>{
+sync();
+if(event.target?.name==="password"){
+const error=document.getElementById("authError");
+if(error?.textContent)error.textContent="";
+}
+});
+});
+form.addEventListener("animationstart",event=>{
+if(event.animationName==="bmaAutofillStart"){
+sync();
+window.requestAnimationFrame(sync);
+}
+});
+}
+bindAuthAutofillSync(loginFormEl,authInputState.login);
+bindAuthAutofillSync(registerFormEl,authInputState.register);
+
+loginFormEl.addEventListener("submit",async event=>{
 event.preventDefault();
-const data=new FormData(event.currentTarget);
+syncAuthFormValues(loginFormEl,authInputState.login);
+const emailValue=loginFormEl.elements.email?.value??authInputState.login.email;
+const passwordValue=loginFormEl.elements.password?.value??authInputState.login.password;
 const error=document.getElementById("authError");
 error.textContent="";
-const submit=event.currentTarget.querySelector('[type="submit"]');
+const submit=loginFormEl.querySelector('[type="submit"]');
 submit.disabled=true;
-try{await window.BMAAuth.login(data.get("email"),data.get("password"));await finishAuthentication()}
+try{await window.BMAAuth.login(emailValue,passwordValue);await finishAuthentication()}
 catch(exception){error.textContent=exception.message||"ავტორიზაცია ვერ მოხერხდა."}
 finally{submit.disabled=false;window.applyBmaLanguage?.()}
 });
-document.getElementById("registerForm").addEventListener("submit",async event=>{
+registerFormEl.addEventListener("submit",async event=>{
 event.preventDefault();
-const data=new FormData(event.currentTarget);
+syncAuthFormValues(registerFormEl,authInputState.register);
+const nameValue=registerFormEl.elements.name?.value??authInputState.register.name;
+const emailValue=registerFormEl.elements.email?.value??authInputState.register.email;
+const locationValue=registerFormEl.elements.location?.value??authInputState.register.location;
+const passwordValue=registerFormEl.elements.password?.value??authInputState.register.password;
 const error=document.getElementById("authError");
 error.textContent="";
-const submit=event.currentTarget.querySelector('[type="submit"]');
+const submit=registerFormEl.querySelector('[type="submit"]');
 submit.disabled=true;
 try{
-const result=await window.BMAAuth.register({name:data.get("name"),email:data.get("email"),location:data.get("location"),password:data.get("password")});
+const result=await window.BMAAuth.register({name:nameValue,email:emailValue,location:locationValue,password:passwordValue});
 if(result?.requiresConfirmation){
 error.textContent=result.message||"რეგისტრაცია შესრულდა. გთხოვთ დაადასტუროთ ელფოსტა და შეხვიდეთ ანგარიშში.";
 const loginTab=document.querySelector('[data-auth-tab="login"]');
 if(loginTab){
-document.getElementById("loginForm").hidden=false;
-document.getElementById("registerForm").hidden=true;
+loginFormEl.hidden=false;
+registerFormEl.hidden=true;
 document.querySelectorAll("[data-auth-tab]").forEach(button=>button.classList.toggle("active",button===loginTab));
 }
 return;

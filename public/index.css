@@ -1301,6 +1301,16 @@ video {
   box-shadow: 0 0 0 4px rgba(7, 150, 107, 0.11);
 }
 
+@keyframes bmaAutofillStart {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
+
+.modal input:-webkit-autofill {
+  animation-name: bmaAutofillStart;
+  animation-duration: 0.01s;
+}
+
 .modal select {
   appearance: none;
   padding-right: 42px;
