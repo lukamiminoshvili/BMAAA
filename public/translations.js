@@ -373,6 +373,10 @@
     "განცხადების ნახვა": "View post",
     "ფუტერის ნავიგაცია": "Footer navigation",
     "© 2026 BMA · ყველა უფლება დაცულია.": "© 2026 BMA · All rights reserved.",
+    "განცხადების წაშლა": "Delete post",
+    "წაშლა": "Delete",
+    "განცხადება წაიშალა.": "Post deleted.",
+    "განცხადების წაშლა დაბლოკილია Supabase-ის უსაფრთხოების პოლიტიკით (RLS) ან ამ განცხადების წაშლის უფლება არ გაქვთ.": "Deleting this post is blocked by Supabase security policy (RLS) or you do not have permission to delete it.",
     "განცხადების წასაშლელად შედით ანგარიშში.": "Log in to delete this post.",
 
     "აირჩიეთ JPG ან PNG პროფილის ფოტო.": "Choose a JPG or PNG profile photo.",

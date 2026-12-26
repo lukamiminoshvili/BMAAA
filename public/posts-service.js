@@ -780,6 +780,7 @@
       date: row.date ? String(row.date) : formatPostDate(createdAt),
       createdAt,
       authorId: resolvedAuthorId,
+      userId: String(row.user_id || "").trim(),
       authorName: resolvedAuthorName || "მომხმარებელი",
       authorAvatar: String(row.author_avatar || row.authorAvatar || "").trim(),
       authorLocation: String(row.author_location || row.authorLocation || "").trim(),
@@ -1601,11 +1602,13 @@
     return updated;
   }
 
-  function mapPostDeleteError(error) {
+  function mapPostDeleteError(error, requireModerator = false) {
     const status = Number(error?.status || 0);
     const message = String(error?.message || "");
-    if (status === 401 || status === 403 || /row-level security|policy|unauthorized|forbidden|permission denied/i.test(message)) {
-      return "განცხადების წაშლა დაბლოკილია Supabase-ის უსაფრთხოების პოლიტიკით (RLS). შეამოწმეთ მოდერატორის უფლებები და DELETE პოლიტიკა.";
+    if (status === 401 || status === 403 || /row-level security|policy|unauthorized|forbidden|permission denied|no rows deleted/i.test(message)) {
+      return requireModerator
+        ? "განცხადების წაშლა დაბლოკილია Supabase-ის უსაფრთხოების პოლიტიკით (RLS). შეამოწმეთ მოდერატორის უფლებები და DELETE პოლიტიკა."
+        : "განცხადების წაშლა დაბლოკილია Supabase-ის უსაფრთხოების პოლიტიკით (RLS) ან ამ განცხადების წაშლის უფლება არ გაქვთ.";
     }
     return message || "განცხადების წაშლა ვერ მოხერხდა.";
   }
@@ -1651,12 +1654,17 @@
       ...extractMediaObjectPaths(remotePost)
     ]);
 
-    // 1. Delete associated objects from Supabase Storage (`post-media`) first.
+    // 1. Delete associated objects from Supabase Storage (`post-media`) first (strict for moderators, best-effort for post owners).
     if (objectPaths.size > 0) {
-      await deleteMediaObjects(Array.from(objectPaths), {
-        accessToken,
-        strict: true
-      });
+      try {
+        await deleteMediaObjects(Array.from(objectPaths), {
+          accessToken,
+          strict: requireModerator
+        });
+      } catch (storageError) {
+        if (requireModerator) throw storageError;
+        console.warn("[BMA Post Media Cleanup]", storageError);
+      }
     }
 
     // 2. Clean up any matching local IndexedDB entry in `bma-post-media` if present.
@@ -1679,15 +1687,27 @@
       }
     }
 
-    // 3. Permanently delete the row from Supabase `posts`.
+    // 3. Permanently delete the row from Supabase `posts` and verify at least one row was deleted (detects silent RLS denials).
     try {
-      await supabaseRest(`posts?id=eq.${encodeURIComponent(id)}`, {
+      const deletedRows = await supabaseRest(`posts?id=eq.${encodeURIComponent(id)}`, {
         method: "DELETE",
-        prefer: "return=minimal",
+        prefer: "return=representation",
         ...(accessToken ? { accessToken } : {})
       });
+      if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+        const deniedError = new Error("No rows deleted (RLS policy denied or record missing)");
+        deniedError.status = 403;
+        throw deniedError;
+      }
     } catch (error) {
-      throw new Error(mapPostDeleteError(error));
+      console.error("[BMA Post Delete]", {
+        postId: id,
+        requireModerator,
+        status: error?.status,
+        code: error?.code,
+        message: error?.message
+      });
+      throw new Error(mapPostDeleteError(error, requireModerator));
     }
 
     document.dispatchEvent(new CustomEvent("bma:postdeleted", {

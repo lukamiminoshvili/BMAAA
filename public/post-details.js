@@ -648,9 +648,10 @@
     releaseActiveMedia();
     loadPostMedia(card);
 
-    const canManage = canManageActivePost(card.dataset.authorId || "");
+    const canManage = canManageActivePost(card.dataset.authorId || card.dataset.userId || "");
     const user = window.BMAAuth?.currentUser?.();
-    const isOwner = Boolean(user && card.dataset.authorId && String(user.id) === String(card.dataset.authorId));
+    const uid = String(user?.id || "");
+    const isOwner = Boolean(uid && (uid === String(card.dataset.authorId || "") || uid === String(card.dataset.userId || "")));
     closeToggleButton.hidden = !canManage;
     editButton.hidden = !(canManage && typeof window.BMAOpenEditPostModal === "function");
     deleteButton.hidden = !isOwner;
@@ -674,7 +675,7 @@
     }
 
     const interactiveControl = event.target.closest(
-      "button, a, video, input, select, textarea, .favorite, .share-button, .call-button, .post-author, .card-footer, .listing-actions, .feed-media-prev, .feed-media-next, .feed-media-dot, .feed-media-dots"
+      "button, a, video, input, select, textarea, .favorite, .share-button, .post-delete-button, .call-button, .post-author, .card-footer, .listing-actions, .feed-media-prev, .feed-media-next, .feed-media-dot, .feed-media-dots"
     );
     if (interactiveControl) return;
     const card = event.target.closest(".post-card, .mini-card, .listing-card");
@@ -742,24 +743,42 @@
 
   deleteButton.addEventListener("click", async () => {
     const user = window.BMAAuth?.currentUser?.();
-    if (!activePostId || !user || !activeAuthorId || String(user.id) !== activeAuthorId) {
-      setError("განცხადება ვერ მოიძებნა ან წაშლის უფლება არ გაქვთ.");
+    const uid = String(user?.id || "");
+    const isOwner = Boolean(
+      activePostId && uid && (
+        uid === String(activeAuthorId || "")
+        || uid === String(activePostObj?.userId || "")
+      )
+    );
+    if (!isOwner) {
+      const msg = "განცხადება ვერ მოიძებნა ან წაშლის უფლება არ გაქვთ.";
+      setError(msg);
+      showDetailToast(msg);
       return;
     }
 
-    const confirmMessage = window.bmaLanguage?.() === "en"
+    const isEnglish = window.bmaLanguage?.() === "en";
+    const confirmMessage = isEnglish
       ? "Delete this post? This action cannot be undone."
       : "დარწმუნებული ხართ, რომ გსურთ განცხადების წაშლა?";
-    if (!await window.BMAConfirm(confirmMessage)) return;
+    if (!await window.BMAConfirm(confirmMessage, {
+      title: isEnglish ? "Delete post" : "განცხადების წაშლა",
+      confirmLabel: isEnglish ? "Delete" : "წაშლა",
+      cancelLabel: isEnglish ? "Cancel" : "გაუქმება"
+    })) return;
 
+    deleteButton.disabled = true;
     try {
-      await window.BMAAuth.deletePost(activePostId);
+      await window.BMAAuth.deletePost(activePostId, activePostObj);
+      closeModal();
+      showDetailToast("განცხადება წაიშალა.");
     } catch (error) {
-      setError(error.message || "განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.");
-      return;
+      const msg = error.message || "განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.";
+      setError(msg);
+      showDetailToast(msg);
+    } finally {
+      deleteButton.disabled = false;
     }
-
-    closeModal();
   });
 
   const pathPostMatch = window.location.pathname.match(/^\/(?:posts|listings)\/([a-zA-Z0-9_-]+)\/?$/);
@@ -846,11 +865,12 @@
     activeMediaIndex = 0;
     renderActiveMedia();
 
-    const canManage = canManageActivePost(postObj.authorId || "");
+    const canManage = canManageActivePost(postObj.authorId || postObj.userId || "");
     const user = window.BMAAuth?.currentUser?.();
+    const uid = String(user?.id || "");
     closeToggleButton.hidden = !canManage;
     editButton.hidden = !(canManage && typeof window.BMAOpenEditPostModal === "function");
-    deleteButton.hidden = !(user && postObj.authorId && String(user.id) === String(postObj.authorId));
+    deleteButton.hidden = !(uid && (uid === String(postObj.authorId || "") || uid === String(postObj.userId || "")));
     setError();
     overlay.hidden = false;
     document.body.style.overflow = "hidden";

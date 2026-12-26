@@ -171,6 +171,9 @@
   function mapSupabaseAuthError(data) {
     const raw = String(data?.error_description || data?.msg || data?.message || data?.error || "").trim();
     const code = String(data?.error_code || data?.code || "").trim().toLowerCase();
+    const weakReasons = Array.isArray(data?.weak_password?.reasons)
+      ? data.weak_password.reasons.filter(Boolean).join(", ")
+      : "";
     if (/invalid login credentials/i.test(raw) || code === "invalid_credentials") {
       return "ელფოსტა ან პაროლი არასწორია.";
     }
@@ -180,6 +183,9 @@
     if (/user already registered|already been registered|email address.*exists/i.test(raw) || code === "user_already_exists" || code === "email_exists") {
       return "ამ ელფოსტით ანგარიში უკვე არსებობს.";
     }
+    if (/database error saving new user|handle_new_user|trigger/i.test(raw)) {
+      return `მონაცემთა ბაზაში პროფილის შექმნა ვერ მოხერხდა (${raw}). შეამოწმეთ handle_new_user trigger და profiles ცხრილი.`;
+    }
     const minLengthMatch = raw.match(/password should be at least\s+(\d+)\s+characters/i);
     if (minLengthMatch) {
       return `პაროლი უნდა შეიცავდეს მინიმუმ ${minLengthMatch[1]} სიმბოლოს.`;
@@ -188,18 +194,26 @@
       return `პაროლი არ აკმაყოფილებს უსაფრთხოების მოთხოვნებს: ${raw}`;
     }
     if (/weak password|pwned|leaked|compromised/i.test(raw) || code === "weak_password") {
-      return "ეს პაროლი ზედმეტად სუსტია ან ხშირად გამოიყენება. გთხოვთ აირჩიოთ უფრო ძლიერი პაროლი.";
+      const reasonSuffix = weakReasons ? ` (${weakReasons})` : "";
+      return `ეს პაროლი ზედმეტად სუსტია ან ხშირად გამოიყენება. გთხოვთ აირჩიოთ უფრო ძლიერი პაროლი.${reasonSuffix}`;
     }
     if (/signups not allowed|signup.*disabled/i.test(raw) || code === "signup_disabled") {
       return "რეგისტრაცია დროებით გამორთულია.";
     }
+    const waitMatch = raw.match(/after\s+(\d+)\s+seconds/i);
+    if (waitMatch) {
+      return `ძალიან ბევრი მცდელობაა. გთხოვთ სცადოთ ${waitMatch[1]} წამში.`;
+    }
     if (/rate limit|too many requests/i.test(raw) || code === "over_request_rate_limit" || code === "over_email_send_rate_limit") {
-      return "ძალიან ბევრი მცდელობაა. გთხოვთ სცადოთ ცოტა მოგვიანებით.";
+      return `ძალიან ბევრი მცდელობაა. გთხოვთ სცადოთ ცოტა მოგვიანებით.${raw ? ` (${raw})` : ""}`;
     }
-    if (/invalid email|unable to validate email/i.test(raw) || code === "email_address_invalid") {
-      return "შეიყვანეთ ელფოსტის სწორი ფორმატი.";
+    if (/invalid email|unable to validate email|email address.*invalid/i.test(raw) || code === "email_address_invalid") {
+      return `შეიყვანეთ ელფოსტის სწორი ფორმატი.${raw ? ` (${raw})` : ""}`;
     }
-    return raw || "ავტორიზაცია ვერ მოხერხდა.";
+    if (raw) {
+      return code ? `${raw} [${code}]` : raw;
+    }
+    return code ? `ავტორიზაცია ვერ მოხერხდა (${code}).` : "ავტორიზაცია ვერ მოხერხდა.";
   }
 
   async function supabaseAuthFetch(path, { method = "POST", body, accessToken = "" } = {}) {
@@ -223,9 +237,21 @@
       }
     }
     if (!response.ok) {
-      const error = new Error(mapSupabaseAuthError(data));
+      const code = String(data?.error_code || data?.code || "").trim();
+      const rawMessage = String(data?.error_description || data?.msg || data?.message || data?.error || "").trim();
+      const mapped = mapSupabaseAuthError(data);
+      console.error("[BMA Auth Error]", {
+        endpoint: path,
+        status: response.status,
+        code,
+        message: rawMessage,
+        details: data
+      });
+      const error = new Error(mapped);
       error.status = response.status;
-      error.code = data?.error_code || data?.code || "";
+      error.code = code;
+      error.rawMessage = rawMessage;
+      error.details = data;
       throw error;
     }
     return data;
@@ -367,6 +393,16 @@
           delete payload[missingCol];
           continue;
         }
+        // If a SQL trigger (handle_new_user) already created the row or conflict/RLS occurred, fall back cleanly.
+        if (error?.status === 409 || error?.code === "23505") {
+          return await fetchProfile(userId, { force: true, accessToken });
+        }
+        console.warn("[BMA Profile Sync]", {
+          userId,
+          status: error?.status,
+          code: error?.code,
+          message: error?.message
+        });
         return null;
       }
     }
@@ -560,11 +596,15 @@
         created_at: authData.user.created_at
       }, authData.user);
       writeSession(authData, initialProfile);
-      await upsertProfileRow(authData.user.id, {
-        name: normalizedName,
-        location: normalizedLocation,
-        avatar: ""
-      }, authData.access_token);
+      try {
+        await upsertProfileRow(authData.user.id, {
+          name: normalizedName,
+          location: normalizedLocation,
+          avatar: ""
+        }, authData.access_token);
+      } catch (profileErr) {
+        console.warn("[BMA Profile Sync]", profileErr);
+      }
       notifyAuthChange();
       return currentUser();
     }
@@ -884,16 +924,29 @@
     return sent;
   }
 
-  async function deletePost(postId) {
+  async function deletePost(postId, postHint = null) {
     const user = currentUser();
     if (!user) throw new Error("განცხადების წასაშლელად შედით ანგარიშში.");
 
     if (window.BMAPosts) {
-      const post = await window.BMAPosts.getPostById(postId);
-      if (!post || String(post.authorId) !== String(user.id)) {
+      let post = null;
+      try {
+        post = await window.BMAPosts.getPostById(postId);
+      } catch (lookupError) {
+        console.warn("[BMA Post Delete Lookup]", lookupError);
+      }
+      const target = post || postHint;
+      const uid = String(user.id);
+      const isOwner = Boolean(
+        target && (
+          String(target.authorId || "") === uid
+          || String(target.userId || "") === uid
+        )
+      );
+      if (!target || !isOwner) {
         throw new Error("განცხადება ვერ მოიძებნა ან წაშლის უფლება არ გაქვთ.");
       }
-      await window.BMAPosts.deletePost(postId, { post });
+      await window.BMAPosts.deletePost(postId, { post: target });
       return;
     }
 

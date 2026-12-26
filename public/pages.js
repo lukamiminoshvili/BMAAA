@@ -179,6 +179,26 @@ if (pageGrid) {
     contactButton.textContent = isClosed ? "კონტაქტი გამორთულია" : "დაკავშირება";
     if (isClosed) contactButton.disabled = true;
     actions.append(detailsButton, contactButton);
+
+    const activeUser = window.BMAAuth?.currentUser?.();
+    const ownerUid = String(activeUser?.id || "").trim();
+    const isOwnPost = Boolean(
+      ownerUid && (
+        ownerUid === String(post.authorId || "").trim()
+        || ownerUid === String(post.userId || "").trim()
+      )
+    );
+    if (isOwnPost) {
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "post-delete-button";
+      deleteButton.type = "button";
+      deleteButton.dataset.postId = String(post.id);
+      deleteButton.setAttribute("aria-label", "განცხადების წაშლა");
+      deleteButton.textContent = "წაშლა";
+      actions.appendChild(deleteButton);
+    }
+
+    card.dataset.userId = String(post.userId || "");
     card.appendChild(actions);
     return card;
   };
@@ -201,9 +221,51 @@ if (pageGrid) {
     document.dispatchEvent(new CustomEvent("bma:postsrendered"));
   };
 
+  pageGrid.addEventListener("click", async event => {
+    const deleteBtn = event.target.closest(".post-delete-button");
+    if (!deleteBtn) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const card = deleteBtn.closest(".listing-card");
+    const postId = String(deleteBtn.dataset.postId || card?.dataset.id || "").trim();
+    if (!postId || !card) return;
+    const isEnglish = window.bmaLanguage?.() === "en";
+    const confirmMessage = isEnglish
+      ? "Delete this post? This action cannot be undone."
+      : "დარწმუნებული ხართ, რომ გსურთ განცხადების წაშლა?";
+    const confirmed = window.BMAConfirm
+      ? await window.BMAConfirm(confirmMessage, {
+          title: isEnglish ? "Delete post" : "განცხადების წაშლა",
+          confirmLabel: isEnglish ? "Delete" : "წაშლა",
+          cancelLabel: isEnglish ? "Cancel" : "გაუქმება"
+        })
+      : false;
+    if (!confirmed) return;
+
+    const parent = card.parentNode;
+    const nextSibling = card.nextSibling;
+    const postHint = {
+      id: postId,
+      authorId: card.dataset.authorId || "",
+      userId: card.dataset.userId || ""
+    };
+    deleteBtn.disabled = true;
+    card.remove();
+    try {
+      await window.BMAAuth.deletePost(postId, postHint);
+      showPageToast("განცხადება წაიშალა.");
+    } catch (error) {
+      if (parent) parent.insertBefore(card, nextSibling);
+      deleteBtn.disabled = false;
+      showPageToast(error?.message || "განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.");
+    }
+  });
+
   loadPagePosts();
   document.addEventListener("bma:postupdated", loadPagePosts);
   document.addEventListener("bma:postmoderated", loadPagePosts);
+  document.addEventListener("bma:postdeleted", loadPagePosts);
+  document.addEventListener("bma:authchange", loadPagePosts);
 }
 
 const cards = Array.from(pageGrid?.querySelectorAll(".listing-card") || []);
