@@ -172,6 +172,7 @@
     const error = new Error(message);
     error.status = status;
     error.code = code;
+    error.error_code = code;
     error.rawMessage = rawMessage || message;
     error.endpoint = endpoint;
     error.details = details;
@@ -199,8 +200,8 @@
     if (/email not confirmed/i.test(raw) || rawCode === "email_not_confirmed") {
       return "ელფოსტა დადასტურებული არ არის. შეამოწმეთ ფოსტა და დაადასტურეთ ანგარიში.";
     }
-    if (/user already registered|already been registered|email address.*exists/i.test(raw) || rawCode === "user_already_exists" || rawCode === "email_exists") {
-      return "ამ ელფოსტით ანგარიში უკვე არსებობს.";
+    if (/user already registered|already been registered|email address.*exists|already exists/i.test(raw) || rawCode === "user_already_exists" || rawCode === "email_exists") {
+      return "ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.";
     }
     if (/database error saving new user|handle_new_user|trigger/i.test(raw)) {
       return `მონაცემთა ბაზაში პროფილის შექმნა ვერ მოხერხდა (${raw}). შეამოწმეთ handle_new_user trigger და profiles ცხრილი.`;
@@ -218,6 +219,12 @@
     }
     if (/signups not allowed|signup.*disabled/i.test(raw) || rawCode === "signup_disabled") {
       return "რეგისტრაცია დროებით გამორთულია.";
+    }
+    if (rawCode === "email_address_not_authorized" || /email address not authorized/i.test(raw)) {
+      return "ამ ელფოსტის მისამართზე დადასტურების წერილის გაგზავნა შეზღუდულია.";
+    }
+    if (rawCode === "validation_failed") {
+      return `შეყვანილი მონაცემები არასწორია.${raw ? ` (${raw})` : ""}`;
     }
     const waitMatch = raw.match(/after\s+(\d+)\s+seconds/i);
     if (waitMatch) {
@@ -654,8 +661,8 @@
 
     if (authData?.user?.id) {
       if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
-        throw createAuthError("ამ ელფოსტით ანგარიში უკვე არსებობს.", {
-          status: 409,
+        throw createAuthError("ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.", {
+          status: 422,
           code: "user_already_exists",
           rawMessage: "User already registered (empty identities)",
           endpoint: "signup",

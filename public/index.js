@@ -1031,6 +1031,7 @@ bindAuthAutofillSync(registerFormEl,authInputState.register);
 
 loginFormEl.addEventListener("submit",async event=>{
 event.preventDefault();
+if(loginFormEl.hidden)return;
 syncAuthFormValues(loginFormEl,authInputState.login);
 const emailValue=loginFormEl.elements.email?.value??authInputState.login.email;
 const passwordValue=loginFormEl.elements.password?.value??authInputState.login.password;
@@ -1041,11 +1042,11 @@ submit.disabled=true;
 try{await window.BMAAuth.login(emailValue,passwordValue);await finishAuthentication()}
 catch(exception){
 const status=exception?.status??exception?.details?.status??null;
-const code=String(exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
+const errorCode=String(exception?.error_code||exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
 const raw=String(exception?.rawMessage||exception?.details?.error_description||exception?.details?.msg||exception?.details?.message||"").trim()||null;
 const endpoint=String(exception?.endpoint||"token?grant_type=password");
-const message=String(exception?.message||"").trim()||raw||(code?`ავტორიზაცია ვერ მოხერხდა (${code}).`:"ავტორიზაცია ვერ მოხერხდა.");
-console.error("[BMA Login Failed]",{endpoint,status,code,message,raw});
+const message=String(exception?.message||"").trim()||raw||(errorCode?`ავტორიზაცია ვერ მოხერხდა (${errorCode}).`:"ავტორიზაცია ვერ მოხერხდა.");
+console.error("[BMA Login Failed]",{endpoint,status,error_code:errorCode,code:errorCode,message,raw});
 error.textContent=message;
 }
 finally{submit.disabled=false;window.applyBmaLanguage?.()}
@@ -1078,15 +1079,21 @@ await finishAuthentication();
 }
 catch(exception){
 const status=exception?.status??exception?.details?.status??null;
-const code=String(exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
+const errorCode=String(exception?.error_code||exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
 const raw=String(exception?.rawMessage||exception?.details?.error_description||exception?.details?.msg||exception?.details?.message||"").trim()||null;
 const endpoint=String(exception?.endpoint||"signup");
-const fallbackDetail=raw||(code?`რეგისტრაციის შეცდომა (${code}${status?`, HTTP ${status}`:""}).`:"");
-const displayMessage=String(exception?.message||"").trim()||fallbackDetail||"ანგარიშის შექმნა ვერ მოხერხდა.";
+const isAlreadyRegistered=/user_already_exists|email_exists/i.test(errorCode||"")||/user already registered|already been registered|email address.*exists|already exists/i.test(`${raw||""} ${exception?.message||""}`);
+const fallbackDetail=isAlreadyRegistered
+?"ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი."
+:(raw||(errorCode?`რეგისტრაციის შეცდომა (${errorCode}${status?`, HTTP ${status}`:""}).`:""));
+const displayMessage=isAlreadyRegistered
+?"ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი."
+:(String(exception?.message||"").trim()||fallbackDetail||"ანგარიშის შექმნა ვერ მოხერხდა.");
 console.error("[BMA Registration Failed]",{
 endpoint,
 status,
-code,
+error_code:errorCode,
+code:errorCode,
 message:displayMessage,
 raw,
 details:exception?.details??null

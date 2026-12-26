@@ -420,6 +420,8 @@
     "შეტყობინება ცარიელი არ უნდა იყოს.": "A message cannot be empty.",
     "შეტყობინების გაგზავნა ვერ მოხერხდა.": "Could not send the message.",
     "ამ ელფოსტით ანგარიში უკვე არსებობს.": "An account with this email already exists.",
+    "ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.": "An account with this email already exists. Please sign in or reset your password.",
+    "ამ ელფოსტის მისამართზე დადასტურების წერილის გაგზავნა შეზღუდულია.": "Sending confirmation emails to this email address is restricted.",
     "სახელი მინიმუმ 2 სიმბოლოს უნდა შეიცავდეს.": "Name must be at least 2 characters.",
     "სახელი უნდა შეიცავდეს 2–40 ქართულ ან ლათინურ ასოს; დაშვებულია გამოტოვება, დეფისი და აპოსტროფი.": "Name must be 2–40 Georgian or Latin letters; spaces, hyphens, and apostrophes are allowed.",
     "შეიყვანეთ ელფოსტის სწორი ფორმატი.": "Enter a valid email address.",
