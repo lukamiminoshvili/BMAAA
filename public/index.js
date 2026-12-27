@@ -306,7 +306,8 @@ function openModal(id){
 if(id==="postModal"&&!window.BMAAuth.currentUser()){
 const category=document.querySelector('#postForm [name="category"]').value;
 localStorage.setItem("bmaPendingPost",category||"new");
-document.getElementById("authError").textContent="";
+resetAuthFeedback();
+setAuthView("login");
 showModal(document.getElementById("authModal"));
 return;
 }
@@ -320,6 +321,10 @@ updatePostStatuses();
 showModal(document.getElementById(id));
 ensureMapPickerMounted({});
 return;
+}
+if(id==="authModal"){
+resetAuthFeedback();
+setAuthView("login");
 }
 showModal(document.getElementById(id));
 }
@@ -675,11 +680,9 @@ showToast(deletedMessage,4500);
 window.history.replaceState(null,"",window.location.pathname);
 }
 document.querySelectorAll("[data-auth-tab]").forEach(tab=>tab.addEventListener("click",()=>{
-const register=tab.dataset.authTab==="register";
-document.getElementById("loginForm").hidden=register;
-document.getElementById("registerForm").hidden=!register;
-document.querySelectorAll("[data-auth-tab]").forEach(button=>button.classList.toggle("active",button===tab));
-document.getElementById("authError").textContent="";
+const mode=tab.dataset.authTab==="register"?"register":"login";
+resetAuthFeedback();
+setAuthView(mode);
 }));
 document.querySelectorAll(".modal-backdrop").forEach(backdrop=>{backdrop.addEventListener("click",event=>{if(event.target===backdrop)closeModal(backdrop)});backdrop.querySelector(".modal-close").addEventListener("click",()=>closeModal(backdrop))});
 const categoryPages={
@@ -994,10 +997,17 @@ if(next!=="index.html"&&next!==window.location.pathname.split("/").pop())window.
 }
 const loginFormEl=document.getElementById("loginForm");
 const registerFormEl=document.getElementById("registerForm");
+const forgotPasswordFormEl=document.getElementById("forgotPasswordForm");
+const resetPasswordFormEl=document.getElementById("resetPasswordForm");
+const authTabsContainer=document.querySelector("#authModal .auth-tabs");
 const authInputState={
 login:{email:"",password:""},
-register:{name:"",email:"",location:"",password:""}
+register:{name:"",email:"",location:"",password:""},
+forgot:{email:""}
 };
+let recoveryAccessToken="";
+let existingAccountEmail="";
+
 function syncAuthFormValues(form,bucket){
 if(!form)return;
 Object.keys(bucket).forEach(key=>{
@@ -1013,9 +1023,13 @@ const sync=()=>syncAuthFormValues(form,bucket);
 ["input","change"].forEach(evtName=>{
 form.addEventListener(evtName,event=>{
 sync();
-if(event.target?.name==="password"){
+const fieldName=event.target?.name;
+if(fieldName==="password"||fieldName==="email"||fieldName==="confirmPassword"){
 const error=document.getElementById("authError");
 if(error?.textContent)error.textContent="";
+if(fieldName==="email"&&form===registerFormEl){
+hideExistingAccountNotice();
+}
 }
 });
 });
@@ -1028,26 +1042,262 @@ window.requestAnimationFrame(sync);
 }
 bindAuthAutofillSync(loginFormEl,authInputState.login);
 bindAuthAutofillSync(registerFormEl,authInputState.register);
+bindAuthAutofillSync(forgotPasswordFormEl,authInputState.forgot);
+
+const authVerificationNotice=document.getElementById("authVerificationNotice");
+const authVerificationText=document.getElementById("authVerificationText");
+const authResendButton=document.getElementById("authResendButton");
+const authVerificationLoginButton=document.getElementById("authVerificationLoginButton");
+const authResendStatus=document.getElementById("authResendStatus");
+const authExistingNotice=document.getElementById("authExistingNotice");
+const authExistingText=document.getElementById("authExistingText");
+const authGoToLoginButton=document.getElementById("authGoToLoginButton");
+const authGoToResetButton=document.getElementById("authGoToResetButton");
+const forgotPasswordButton=document.getElementById("forgotPasswordButton");
+const forgotBackButton=document.getElementById("forgotBackButton");
+const forgotStatus=document.getElementById("forgotStatus");
+const resetBackButton=document.getElementById("resetBackButton");
+const registerHelperNotice=document.getElementById("registerHelperNotice");
+let pendingVerificationEmail="";
+let resendCooldownTimer=null;
+let resendCooldownUntil=0;
+
+function resetAuthFeedback(){
+const error=document.getElementById("authError");
+if(error)error.textContent="";
+hideExistingAccountNotice();
+hideVerificationNotice();
+if(forgotStatus){
+forgotStatus.hidden=true;
+forgotStatus.textContent="";
+forgotStatus.classList.remove("is-error");
+}
+}
+function setAuthView(mode){
+const target=mode==="register"||mode==="forgot"||mode==="reset"?mode:"login";
+if(loginFormEl)loginFormEl.hidden=target!=="login";
+if(registerFormEl)registerFormEl.hidden=target!=="register";
+if(forgotPasswordFormEl)forgotPasswordFormEl.hidden=target!=="forgot";
+if(resetPasswordFormEl)resetPasswordFormEl.hidden=target!=="reset";
+if(authTabsContainer)authTabsContainer.hidden=target==="forgot"||target==="reset";
+document.querySelectorAll("[data-auth-tab]").forEach(button=>{
+const tabMode=button.dataset.authTab==="register"?"register":"login";
+button.classList.toggle("active",tabMode===target);
+});
+if(target==="register"){
+hideVerificationNotice();
+}
+window.applyBmaLanguage?.();
+}
+function showExistingAccountNotice(email="",message=""){
+if(!authExistingNotice)return;
+existingAccountEmail=String(email||"").trim().toLowerCase();
+if(authExistingText){
+authExistingText.textContent=message||"ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.";
+}
+hideVerificationNotice();
+authExistingNotice.hidden=false;
+window.applyBmaLanguage?.();
+}
+function hideExistingAccountNotice(){
+if(authExistingNotice)authExistingNotice.hidden=true;
+}
+function prefillLoginEmail(email){
+const cleanEmail=String(email||"").trim().toLowerCase();
+if(cleanEmail&&loginFormEl?.elements.email){
+loginFormEl.elements.email.value=cleanEmail;
+authInputState.login.email=cleanEmail;
+}
+}
+function prefillForgotEmail(email){
+const cleanEmail=String(email||"").trim().toLowerCase();
+if(cleanEmail&&forgotPasswordFormEl?.elements.email){
+forgotPasswordFormEl.elements.email.value=cleanEmail;
+authInputState.forgot.email=cleanEmail;
+}
+}
+
+function updateResendButtonState(){
+if(!authResendButton)return;
+const remaining=Math.max(0,Math.ceil((resendCooldownUntil-Date.now())/1000));
+const isEnglish=window.bmaLanguage?.()==="en";
+if(remaining>0){
+authResendButton.disabled=true;
+authResendButton.textContent=isEnglish?`Resend (${remaining}s)`:`ხელახლა გაგზავნა (${remaining}წმ)`;
+}else{
+if(resendCooldownTimer){
+clearInterval(resendCooldownTimer);
+resendCooldownTimer=null;
+}
+authResendButton.disabled=false;
+authResendButton.textContent=isEnglish?"Resend email":"ხელახლა გაგზავნა";
+}
+}
+function startResendCooldown(seconds=60){
+resendCooldownUntil=Date.now()+seconds*1000;
+updateResendButtonState();
+if(resendCooldownTimer)clearInterval(resendCooldownTimer);
+resendCooldownTimer=setInterval(updateResendButtonState,1000);
+}
+function showVerificationNotice(message,email="",{showLoginAction=false}={}){
+if(!authVerificationNotice||!authVerificationText)return;
+const cleanEmail=String(email||"").trim().toLowerCase();
+if(cleanEmail)pendingVerificationEmail=cleanEmail;
+hideExistingAccountNotice();
+authVerificationText.textContent=message;
+authVerificationNotice.hidden=false;
+if(authResendButton){
+authResendButton.hidden=!pendingVerificationEmail;
+updateResendButtonState();
+}
+if(authVerificationLoginButton){
+authVerificationLoginButton.hidden=!showLoginAction;
+}
+if(authResendStatus){
+authResendStatus.hidden=true;
+authResendStatus.textContent="";
+authResendStatus.classList.remove("is-error");
+}
+window.applyBmaLanguage?.();
+}
+function hideVerificationNotice(){
+if(authVerificationNotice)authVerificationNotice.hidden=true;
+if(authVerificationLoginButton)authVerificationLoginButton.hidden=true;
+if(authResendStatus){
+authResendStatus.hidden=true;
+authResendStatus.textContent="";
+authResendStatus.classList.remove("is-error");
+}
+}
+function syncRegisterHelperState(){
+if(!registerHelperNotice||!registerFormEl)return;
+const emailVal=String(registerFormEl.elements.email?.value||"").trim();
+registerHelperNotice.classList.toggle("is-highlighted",Boolean(emailVal));
+}
+registerFormEl?.elements.email?.addEventListener("input",syncRegisterHelperState);
+registerFormEl?.elements.email?.addEventListener("change",syncRegisterHelperState);
+
+authGoToLoginButton?.addEventListener("click",()=>{
+const targetEmail=existingAccountEmail||registerFormEl?.elements.email?.value||"";
+resetAuthFeedback();
+setAuthView("login");
+prefillLoginEmail(targetEmail);
+loginFormEl?.elements.password?.focus();
+});
+authVerificationLoginButton?.addEventListener("click",()=>{
+const targetEmail=pendingVerificationEmail||registerFormEl?.elements.email?.value||"";
+const error=document.getElementById("authError");
+if(error)error.textContent="";
+setAuthView("login");
+prefillLoginEmail(targetEmail);
+loginFormEl?.elements.password?.focus();
+});
+authGoToResetButton?.addEventListener("click",()=>{
+const targetEmail=existingAccountEmail||registerFormEl?.elements.email?.value||"";
+resetAuthFeedback();
+setAuthView("forgot");
+prefillForgotEmail(targetEmail);
+forgotPasswordFormEl?.elements.email?.focus();
+});
+forgotPasswordButton?.addEventListener("click",()=>{
+const targetEmail=loginFormEl?.elements.email?.value||existingAccountEmail||"";
+resetAuthFeedback();
+setAuthView("forgot");
+prefillForgotEmail(targetEmail);
+forgotPasswordFormEl?.elements.email?.focus();
+});
+forgotBackButton?.addEventListener("click",()=>{
+resetAuthFeedback();
+setAuthView("login");
+});
+resetBackButton?.addEventListener("click",()=>{
+recoveryAccessToken="";
+resetAuthFeedback();
+setAuthView("login");
+});
+
+authResendButton?.addEventListener("click",async()=>{
+const targetEmail=String(
+pendingVerificationEmail
+||loginFormEl?.elements.email?.value
+||registerFormEl?.elements.email?.value
+||""
+).trim().toLowerCase();
+if(!targetEmail||resendCooldownUntil>Date.now())return;
+authResendButton.disabled=true;
+if(authResendStatus){
+authResendStatus.hidden=true;
+authResendStatus.classList.remove("is-error");
+}
+try{
+const result=await window.BMAAuth.resendConfirmationEmail(targetEmail);
+if(authResendStatus){
+authResendStatus.textContent=result?.message||"დადასტურების წერილი ხელახლა გაიგზავნა. შეამოწმეთ ელფოსტა და სპამის საქაღალდე.";
+authResendStatus.hidden=false;
+}
+startResendCooldown(60);
+}catch(err){
+if(authResendStatus){
+authResendStatus.textContent=err?.message||"წერილის ხელახლა გაგზავნა ვერ მოხერხდა.";
+authResendStatus.classList.add("is-error");
+authResendStatus.hidden=false;
+}
+updateResendButtonState();
+}finally{
+window.applyBmaLanguage?.();
+}
+});
 
 loginFormEl.addEventListener("submit",async event=>{
 event.preventDefault();
 if(loginFormEl.hidden)return;
 syncAuthFormValues(loginFormEl,authInputState.login);
-const emailValue=loginFormEl.elements.email?.value??authInputState.login.email;
-const passwordValue=loginFormEl.elements.password?.value??authInputState.login.password;
+const emailValue=String(loginFormEl.elements.email?.value||authInputState.login.email||"").trim();
+const passwordValue=String(loginFormEl.elements.password?.value||authInputState.login.password||"").trim();
 const error=document.getElementById("authError");
 error.textContent="";
+hideExistingAccountNotice();
+if(!emailValue){
+error.textContent="შეიყვანეთ ელფოსტა.";
+loginFormEl.elements.email?.focus();
+window.applyBmaLanguage?.();
+return;
+}
+if(!passwordValue){
+error.textContent="შეიყვანეთ პაროლი.";
+loginFormEl.elements.password?.focus();
+window.applyBmaLanguage?.();
+return;
+}
 const submit=loginFormEl.querySelector('[type="submit"]');
 submit.disabled=true;
-try{await window.BMAAuth.login(emailValue,passwordValue);await finishAuthentication()}
+try{
+await window.BMAAuth.login(emailValue,passwordValue);
+hideVerificationNotice();
+await finishAuthentication();
+}
 catch(exception){
 const status=exception?.status??exception?.details?.status??null;
 const errorCode=String(exception?.error_code||exception?.code||exception?.details?.error_code||exception?.details?.code||"").trim()||null;
 const raw=String(exception?.rawMessage||exception?.details?.error_description||exception?.details?.msg||exception?.details?.message||"").trim()||null;
 const endpoint=String(exception?.endpoint||"token?grant_type=password");
-const message=String(exception?.message||"").trim()||raw||(errorCode?`ავტორიზაცია ვერ მოხერხდა (${errorCode}).`:"ავტორიზაცია ვერ მოხერხდა.");
-console.error("[BMA Login Failed]",{endpoint,status,error_code:errorCode,code:errorCode,message,raw});
+const isClientValidation=Boolean(errorCode&&errorCode.startsWith("client_"));
+const isUnconfirmed=errorCode==="email_not_confirmed"||/email not confirmed/i.test(`${raw||""} ${exception?.message||""}`);
+const message=isUnconfirmed
+?"ელფოსტა ჯერ არ არის დადასტურებული. გთხოვთ შეამოწმოთ ელფოსტა და დაადასტუროთ ანგარიში შესვლამდე."
+:(String(exception?.message||"").trim()||raw||(errorCode?`ავტორიზაცია ვერ მოხერხდა (${errorCode}).`:"ავტორიზაცია ვერ მოხერხდა."));
+if(!isClientValidation){
+const isExpectedLoginRejection=errorCode==="invalid_credentials"||isUnconfirmed;
+const logLogin=isExpectedLoginRejection?console.warn:console.error;
+logLogin("[BMA Login Failed]",{endpoint,status,error_code:errorCode,code:errorCode,message,raw});
+}
 error.textContent=message;
+if(isUnconfirmed){
+showVerificationNotice(
+"ელფოსტაზე გამოგზავნილია დადასტურების ბმული/კოდი. დაელოდეთ მეილის დადასტურებას და შემდეგ გაიარეთ შესვლა.",
+emailValue
+);
+}
 }
 finally{submit.disabled=false;window.applyBmaLanguage?.()}
 });
@@ -1055,26 +1305,31 @@ registerFormEl.addEventListener("submit",async event=>{
 event.preventDefault();
 if(registerFormEl.hidden)return;
 syncAuthFormValues(registerFormEl,authInputState.register);
-const nameValue=registerFormEl.elements.name?.value??authInputState.register.name;
-const emailValue=registerFormEl.elements.email?.value??authInputState.register.email;
-const locationValue=registerFormEl.elements.location?.value??authInputState.register.location;
-const passwordValue=registerFormEl.elements.password?.value??authInputState.register.password;
+const nameValue=registerFormEl.elements.name?.value||authInputState.register.name;
+const emailValue=registerFormEl.elements.email?.value||authInputState.register.email;
+const locationValue=registerFormEl.elements.location?.value||authInputState.register.location;
+const passwordValue=registerFormEl.elements.password?.value||authInputState.register.password;
 const error=document.getElementById("authError");
 error.textContent="";
+hideExistingAccountNotice();
 const submit=registerFormEl.querySelector('[type="submit"]');
 submit.disabled=true;
 try{
 const result=await window.BMAAuth.register({name:nameValue,email:emailValue,location:locationValue,password:passwordValue});
 if(result?.requiresConfirmation){
-error.textContent=result.message||"რეგისტრაცია შესრულდა. გთხოვთ დაადასტუროთ ელფოსტა და შეხვიდეთ ანგარიშში.";
-const loginTab=document.querySelector('[data-auth-tab="login"]');
-if(loginTab){
-loginFormEl.hidden=false;
-registerFormEl.hidden=true;
-document.querySelectorAll("[data-auth-tab]").forEach(button=>button.classList.toggle("active",button===loginTab));
+const noticeMsg=result.message||"ელფოსტაზე გამოგზავნილია დადასტურების ბმული/კოდი. დაელოდეთ მეილის დადასტურებას და შემდეგ გაიარეთ შესვლა.";
+const targetEmail=result.email||emailValue;
+if(!result.alreadyExistsUnconfirmed){
+registerFormEl.reset();
+syncAuthFormValues(registerFormEl,authInputState.register);
+syncRegisterHelperState();
 }
+setAuthView("login");
+prefillLoginEmail(targetEmail);
+showVerificationNotice(noticeMsg,targetEmail,{showLoginAction:Boolean(result.alreadyExistsUnconfirmed)});
 return;
 }
+hideVerificationNotice();
 await finishAuthentication();
 }
 catch(exception){
@@ -1089,7 +1344,11 @@ const fallbackDetail=isAlreadyRegistered
 const displayMessage=isAlreadyRegistered
 ?"ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი."
 :(String(exception?.message||"").trim()||fallbackDetail||"ანგარიშის შექმნა ვერ მოხერხდა.");
-console.error("[BMA Registration Failed]",{
+const isClientValidation=Boolean(errorCode&&errorCode.startsWith("client_"));
+if(!isClientValidation){
+const isExpectedSignupRejection=isAlreadyRegistered||errorCode==="weak_password";
+const logSignup=isExpectedSignupRejection?console.warn:console.error;
+logSignup("[BMA Registration Failed]",{
 endpoint,
 status,
 error_code:errorCode,
@@ -1098,10 +1357,108 @@ message:displayMessage,
 raw,
 details:exception?.details??null
 });
+}
+if(isAlreadyRegistered){
+error.textContent="";
+showExistingAccountNotice(emailValue,displayMessage);
+}else{
 error.textContent=displayMessage;
+}
 }
 finally{submit.disabled=false;window.applyBmaLanguage?.()}
 });
+forgotPasswordFormEl?.addEventListener("submit",async event=>{
+event.preventDefault();
+if(forgotPasswordFormEl.hidden)return;
+syncAuthFormValues(forgotPasswordFormEl,authInputState.forgot);
+const emailValue=forgotPasswordFormEl.elements.email?.value??authInputState.forgot.email;
+const error=document.getElementById("authError");
+error.textContent="";
+if(forgotStatus){
+forgotStatus.hidden=true;
+forgotStatus.classList.remove("is-error");
+}
+const submit=forgotPasswordFormEl.querySelector('[type="submit"]');
+submit.disabled=true;
+try{
+const result=await window.BMAAuth.requestPasswordReset(emailValue);
+if(forgotStatus){
+forgotStatus.textContent=result?.message||"პაროლის აღდგენის ბმული გამოგზავნილია თქვენს ელფოსტაზე. შეამოწმეთ შემოსული წერილები და სპამის საქაღალდე.";
+forgotStatus.hidden=false;
+}
+}catch(exception){
+error.textContent=exception?.message||"პაროლის აღდგენის ბმულის გაგზავნა ვერ მოხერხდა.";
+}finally{
+submit.disabled=false;
+window.applyBmaLanguage?.();
+}
+});
+resetPasswordFormEl?.addEventListener("submit",async event=>{
+event.preventDefault();
+if(resetPasswordFormEl.hidden)return;
+const passwordValue=String(resetPasswordFormEl.elements.password?.value??"").trim();
+const confirmValue=String(resetPasswordFormEl.elements.confirmPassword?.value??"").trim();
+const error=document.getElementById("authError");
+error.textContent="";
+if(passwordValue!==confirmValue){
+error.textContent="პაროლები არ ემთხვევა.";
+window.applyBmaLanguage?.();
+return;
+}
+const submit=resetPasswordFormEl.querySelector('[type="submit"]');
+submit.disabled=true;
+try{
+await window.BMAAuth.updatePassword(passwordValue,recoveryAccessToken);
+recoveryAccessToken="";
+resetPasswordFormEl.reset();
+resetAuthFeedback();
+setAuthView("login");
+showToast("პაროლი წარმატებით განახლდა. ახლა შეგიძლიათ შეხვიდეთ ახალი პაროლით.",4500);
+}catch(exception){
+error.textContent=exception?.message||"პაროლის განახლება ვერ მოხერხდა.";
+}finally{
+submit.disabled=false;
+window.applyBmaLanguage?.();
+}
+});
+
+// React to centralized Supabase email verification / password recovery callbacks from account.js.
+function applyAuthCallbackPayload(payload){
+if(!payload)return;
+if(payload.status==="recovery"&&payload.accessToken){
+recoveryAccessToken=payload.accessToken;
+resetAuthFeedback();
+setAuthView("reset");
+showModal(document.getElementById("authModal"));
+return;
+}
+if(payload.status==="success"){
+resetAuthFeedback();
+const authModalEl=document.getElementById("authModal");
+if(authModalEl&&!authModalEl.hidden)closeModal(authModalEl);
+showToast(payload.message||"ელფოსტა წარმატებით დადასტურდა! თქვენ უკვე შესული ხართ ანგარიშში.",5000);
+window.applyBmaLanguage?.();
+return;
+}
+if(payload.status==="verified_only"){
+resetAuthFeedback();
+setAuthView("login");
+showVerificationNotice(payload.message||"ელფოსტა წარმატებით დადასტურდა! ახლა შეგიძლიათ გაიაროთ შესვლა.");
+showModal(document.getElementById("authModal"));
+return;
+}
+if(payload.status==="error"){
+resetAuthFeedback();
+setAuthView("login");
+const errEl=document.getElementById("authError");
+if(errEl)errEl.textContent=payload.message||"ელფოსტის დადასტურება ვერ მოხერხდა. გთხოვთ სცადოთ შესვლა.";
+showModal(document.getElementById("authModal"));
+window.applyBmaLanguage?.();
+}
+}
+document.addEventListener("bma:authcallback",event=>applyAuthCallbackPayload(event.detail));
+const initialAuthCallback=window.BMAAuth?.consumePendingAuthCallback?.();
+if(initialAuthCallback)applyAuthCallbackPayload(initialAuthCallback);
 
 const searchPanel=document.getElementById("searchPanel"),searchInput=document.getElementById("globalSearch");
 let searchCloseTimer=null;

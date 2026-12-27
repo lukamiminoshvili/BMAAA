@@ -386,28 +386,60 @@
         <button class="auth-tab" type="button" data-auth-tab="register">რეგისტრაცია</button>
       </div>
       <p class="form-error" id="authError" role="alert"></p>
-      <form id="loginForm">
+      <div class="auth-verification-notice" id="authVerificationNotice" role="status" aria-live="polite" hidden>
+        <p id="authVerificationText"></p>
+        <div class="auth-action-row">
+          <button class="auth-resend-button" id="authResendButton" type="button" hidden>ხელახლა გაგზავნა</button>
+          <button class="auth-action-button is-secondary" id="authVerificationLoginButton" type="button" hidden>შესვლაზე გადასვლა</button>
+        </div>
+        <p class="auth-resend-status" id="authResendStatus" role="status" hidden></p>
+      </div>
+      <div class="auth-existing-notice" id="authExistingNotice" role="alert" hidden>
+        <p id="authExistingText">ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.</p>
+        <div class="auth-action-row">
+          <button class="auth-action-button" id="authGoToLoginButton" type="button">შესვლაზე გადასვლა</button>
+          <button class="auth-action-button is-secondary" id="authGoToResetButton" type="button">პაროლის აღდგენა</button>
+        </div>
+      </div>
+      <form id="loginForm" novalidate>
         <label>ელფოსტა<input name="email" type="email" required autocomplete="email"
             placeholder="name@example.com"></label>
         <label>პაროლი<input name="password" type="password" required autocomplete="current-password"
             placeholder="••••••••"></label>
+        <button class="auth-link-button" id="forgotPasswordButton" type="button">პაროლი დაგავიწყდათ?</button>
         <button class="submit-button" type="submit">შესვლა</button>
       </form>
-      <form id="registerForm" hidden>
+      <form id="registerForm" novalidate hidden>
         <label>სახელი<input name="name" required minlength="2" maxlength="40"
-            pattern="[\p{L}][\p{L}\p{M}'’ \u002D]{1,39}"
             title="სახელი უნდა შეიცავდეს 2–40 ქართულ ან ლათინურ ასოს; დაშვებულია გამოტოვება, დეფისი და აპოსტროფი."
             autocomplete="name" placeholder="თქვენი სახელი"></label>
-        <label>ელფოსტა<input name="email" type="email" required pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}"
+        <label>ელფოსტა<input name="email" type="email" required
             title="შეიყვანეთ ელფოსტის სწორი ფორმატი." autocomplete="email" placeholder="name@example.com"></label>
         <label><span class="field-label">მდებარეობა<span class="required-mark" aria-hidden="true">*</span></span><input
             name="location" list="georgianLocations" required minlength="2" maxlength="80" autocomplete="address-level2"
             placeholder="მაგ: თბილისი, ვაკე"></label>
         <label>პაროლი<input name="password" type="password" required minlength="8"
-            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}"
             title="პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს, დიდ და პატარა ლათინურ ასოს და ციფრს (სიმბოლოებიც დაშვებულია)."
             autocomplete="new-password" placeholder="8+ სიმბოლო, დიდი/პატარა ასო და ციფრი"></label>
+        <p class="auth-helper-notice" id="registerHelperNotice">რეგისტრაციის დასრულების შემდეგ თქვენს ელფოსტაზე გამოგზავნილი იქნება დადასტურების ბმული/კოდი — შესვლამდე აუცილებელია მეილის დადასტურება.</p>
         <button class="submit-button" type="submit">ანგარიშის შექმნა</button>
+      </form>
+      <form id="forgotPasswordForm" novalidate hidden>
+        <p class="auth-mode-note">შეიყვანეთ თქვენი ელფოსტა და გამოგიგზავნით პაროლის აღდგენის ბმულს.</p>
+        <label>ელფოსტა<input name="email" type="email" required autocomplete="email"
+            placeholder="name@example.com"></label>
+        <p class="auth-resend-status" id="forgotStatus" role="status" hidden></p>
+        <button class="submit-button" type="submit">აღდგენის ბმულის გაგზავნა</button>
+        <button class="auth-link-button" id="forgotBackButton" type="button">← შესვლაზე დაბრუნება</button>
+      </form>
+      <form id="resetPasswordForm" novalidate hidden>
+        <p class="auth-mode-note">შეიყვანეთ ახალი პაროლი თქვენი ანგარიშისთვის.</p>
+        <label>ახალი პაროლი<input name="password" type="password" required minlength="8"
+            autocomplete="new-password" placeholder="8+ სიმბოლო, დიდი/პატარა ასო და ციფრი"></label>
+        <label>გაიმეორეთ პაროლი<input name="confirmPassword" type="password" required minlength="8"
+            autocomplete="new-password" placeholder="გაიმეორეთ ახალი პაროლი"></label>
+        <button class="submit-button" type="submit">ახალი პაროლის შენახვა</button>
+        <button class="auth-link-button" id="resetBackButton" type="button">← შესვლაზე დაბრუნება</button>
       </form>
       <datalist id="georgianLocations">
         <option value="თბილისი"></option>

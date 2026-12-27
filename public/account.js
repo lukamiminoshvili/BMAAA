@@ -198,7 +198,10 @@
       return `რეგისტრაციის შეცდომა (${raw || rawCode}).`;
     }
     if (/email not confirmed/i.test(raw) || rawCode === "email_not_confirmed") {
-      return "ელფოსტა დადასტურებული არ არის. შეამოწმეთ ფოსტა და დაადასტურეთ ანგარიში.";
+      return "ელფოსტა ჯერ არ არის დადასტურებული. გთხოვთ შეამოწმოთ ელფოსტა და დაადასტუროთ ანგარიში შესვლამდე.";
+    }
+    if (/email link is invalid or has expired|otp expired/i.test(raw) || rawCode === "otp_expired") {
+      return "დადასტურების ბმულის ვადა გავიდა ან უკვე გამოყენებულია. თუ ანგარიში უკვე დაადასტურეთ, სცადეთ შესვლა — წინააღმდეგ შემთხვევაში მოითხოვეთ ახალი ბმული.";
     }
     if (/user already registered|already been registered|email address.*exists|already exists/i.test(raw) || rawCode === "user_already_exists" || rawCode === "email_exists") {
       return "ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.";
@@ -217,8 +220,14 @@
       const reasonSuffix = weakReasons ? ` (${weakReasons})` : "";
       return `ეს პაროლი ზედმეტად სუსტია ან ხშირად გამოიყენება. გთხოვთ აირჩიოთ უფრო ძლიერი პაროლი.${reasonSuffix}`;
     }
+    if (/same password|different from the old password/i.test(raw) || rawCode === "same_password") {
+      return "ახალი პაროლი უნდა განსხვავდებოდეს ძველი პაროლისგან.";
+    }
     if (/signups not allowed|signup.*disabled/i.test(raw) || rawCode === "signup_disabled") {
       return "რეგისტრაცია დროებით გამორთულია.";
+    }
+    if (rawCode === "email_provider_disabled" || /email logins are disabled/i.test(raw)) {
+      return "ელფოსტით ავტორიზაცია დროებით გამორთულია.";
     }
     if (rawCode === "email_address_not_authorized" || /email address not authorized/i.test(raw)) {
       return "ამ ელფოსტის მისამართზე დადასტურების წერილის გაგზავნა შეზღუდულია.";
@@ -242,6 +251,25 @@
     return rawCode
       ? `${isSignupEndpoint ? "რეგისტრაცია" : "ავტორიზაცია"} ვერ მოხერხდა (${rawCode}).`
       : `${isSignupEndpoint ? "რეგისტრაცია" : "ავტორიზაცია"} ვერ მოხერხდა.`;
+  }
+
+  function safeRedirectUrl() {
+    try {
+      const origin = window.location?.origin;
+      if (origin && /^https?:\/\//i.test(origin)) {
+        return `${origin}/`;
+      }
+    } catch {
+      // Ignore location access issues.
+    }
+    return "";
+  }
+
+  function withRedirectQuery(path) {
+    const redirectUrl = safeRedirectUrl();
+    if (!redirectUrl) return path;
+    const sep = path.includes("?") ? "&" : "?";
+    return `${path}${sep}redirect_to=${encodeURIComponent(redirectUrl)}`;
   }
 
   async function supabaseAuthFetch(path, { method = "POST", body, accessToken = "" } = {}) {
@@ -273,7 +301,9 @@
       ).trim();
       const rawMessage = String(data?.error_description || data?.msg || data?.message || data?.error || text || "").trim();
       const mapped = mapSupabaseAuthError(data, path);
-      console.error("[BMA Auth Error]", {
+      const isExpectedUserRejection = /^(invalid_credentials|email_not_confirmed|user_already_exists|email_exists|weak_password|same_password|otp_expired)$/i.test(code);
+      const logAuth = isExpectedUserRejection ? console.warn : console.error;
+      logAuth("[BMA Auth Error]", {
         endpoint: path,
         status: response.status,
         code,
@@ -624,7 +654,7 @@
     }
 
     // Registration strictly calls the Supabase signup endpoint (never token?grant_type=password).
-    const authData = await supabaseAuthFetch("signup", {
+    const authData = await supabaseAuthFetch(withRedirectQuery("signup"), {
       method: "POST",
       body: {
         email: normalizedEmail,
@@ -637,21 +667,34 @@
       }
     });
 
-    if (authData?.access_token && authData?.user?.id) {
+    const signupUser = authData?.user?.id
+      ? authData.user
+      : (authData?.id ? authData : null);
+    const signupAccessToken = authData?.access_token || authData?.session?.access_token || "";
+    const signupRefreshToken = authData?.refresh_token || authData?.session?.refresh_token || "";
+    const signupExpiresIn = authData?.expires_in || authData?.session?.expires_in || 3600;
+
+    if (signupAccessToken && signupUser?.id) {
+      const normalizedAuth = {
+        access_token: signupAccessToken,
+        refresh_token: signupRefreshToken,
+        expires_in: signupExpiresIn,
+        user: signupUser
+      };
       const initialProfile = normalizeProfile({
-        id: authData.user.id,
+        id: signupUser.id,
         name: normalizedName,
         location: normalizedLocation,
         avatar: "",
-        created_at: authData.user.created_at
-      }, authData.user);
-      writeSession(authData, initialProfile);
+        created_at: signupUser.created_at
+      }, signupUser);
+      writeSession(normalizedAuth, initialProfile);
       try {
-        await upsertProfileRow(authData.user.id, {
+        await upsertProfileRow(signupUser.id, {
           name: normalizedName,
           location: normalizedLocation,
           avatar: ""
-        }, authData.access_token);
+        }, signupAccessToken);
       } catch (profileErr) {
         console.warn("[BMA Profile Sync]", profileErr);
       }
@@ -659,20 +702,34 @@
       return currentUser();
     }
 
-    if (authData?.user?.id) {
-      if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+    if (signupUser?.id) {
+      const hasEmptyIdentities = Array.isArray(signupUser.identities) && signupUser.identities.length === 0;
+      const isAlreadyConfirmed = Boolean(signupUser.email_confirmed_at || signupUser.confirmed_at);
+      if (hasEmptyIdentities || isAlreadyConfirmed) {
         throw createAuthError("ამ ელფოსტით ანგარიში უკვე არსებობს. გთხოვთ შეხვიდეთ ანგარიშში ან აღადგინოთ პაროლი.", {
           status: 422,
           code: "user_already_exists",
-          rawMessage: "User already registered (empty identities)",
+          rawMessage: hasEmptyIdentities ? "User already registered (empty identities)" : "User already registered (already confirmed)",
           endpoint: "signup",
-          details: { hasUser: true, identitiesCount: 0 }
+          details: {
+            hasUser: true,
+            identitiesCount: Array.isArray(signupUser.identities) ? signupUser.identities.length : null,
+            isAlreadyConfirmed
+          }
         });
       }
+      const createdAtMs = signupUser.created_at ? Date.parse(signupUser.created_at) : NaN;
+      const sentAtMs = signupUser.confirmation_sent_at ? Date.parse(signupUser.confirmation_sent_at) : NaN;
+      const alreadyExistsUnconfirmed = Number.isFinite(createdAtMs)
+        && Number.isFinite(sentAtMs)
+        && (sentAtMs - createdAtMs) > 15000;
       return {
         requiresConfirmation: true,
+        alreadyExistsUnconfirmed,
         email: normalizedEmail,
-        message: "რეგისტრაცია შესრულდა. გთხოვთ დაადასტუროთ ელფოსტა და შეხვიდეთ ანგარიშში."
+        message: alreadyExistsUnconfirmed
+          ? "ამ ელფოსტით ანგარიში უკვე შექმნილია, მაგრამ ჯერ არ არის დადასტურებული. შეამოწმეთ ელფოსტა (ან სპამის საქაღალდე), დაადასტურეთ ანგარიში და გაიარეთ შესვლა."
+          : "ელფოსტაზე გამოგზავნილია დადასტურების ბმული/კოდი. დაელოდეთ მეილის დადასტურებას და შემდეგ გაიარეთ შესვლა."
       };
     }
 
@@ -690,14 +747,318 @@
     );
   }
 
+  async function resendConfirmationEmail(email) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!REGISTRATION_EMAIL_PATTERN.test(normalizedEmail)) {
+      throw createAuthError("შეიყვანეთ ელფოსტის სწორი ფორმატი.", {
+        status: 400,
+        code: "client_invalid_email",
+        endpoint: "resend"
+      });
+    }
+    await supabaseAuthFetch(withRedirectQuery("resend"), {
+      method: "POST",
+      body: {
+        type: "signup",
+        email: normalizedEmail
+      }
+    });
+    return {
+      sent: true,
+      email: normalizedEmail,
+      message: "დადასტურების წერილი ხელახლა გაიგზავნა. შეამოწმეთ ელფოსტა და სპამის საქაღალდე."
+    };
+  }
+
+  async function requestPasswordReset(email) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!REGISTRATION_EMAIL_PATTERN.test(normalizedEmail)) {
+      throw createAuthError("შეიყვანეთ ელფოსტის სწორი ფორმატი.", {
+        status: 400,
+        code: "client_invalid_email",
+        endpoint: "recover"
+      });
+    }
+    await supabaseAuthFetch(withRedirectQuery("recover"), {
+      method: "POST",
+      body: { email: normalizedEmail }
+    });
+    return {
+      sent: true,
+      email: normalizedEmail,
+      message: "პაროლის აღდგენის ბმული გამოგზავნილია თქვენს ელფოსტაზე. შეამოწმეთ შემოსული წერილები და სპამის საქაღალდე."
+    };
+  }
+
+  async function updatePassword(newPassword, accessTokenOverride = "") {
+    const normalizedPassword = String(newPassword ?? "").trim();
+    if (normalizedPassword.length < 8) {
+      throw createAuthError("პაროლი მინიმუმ 8 სიმბოლოს უნდა შეიცავდეს.", {
+        status: 400,
+        code: "client_password_too_short",
+        endpoint: "user"
+      });
+    }
+    if (!REGISTRATION_PASSWORD_PATTERN.test(normalizedPassword)) {
+      throw createAuthError("პაროლი უნდა შეიცავდეს დიდ და პატარა ლათინურ ასოს და მინიმუმ ერთ ციფრს.", {
+        status: 400,
+        code: "client_password_complexity",
+        endpoint: "user"
+      });
+    }
+    const token = String(accessTokenOverride || await getAccessToken() || "").trim();
+    if (!token) {
+      throw createAuthError("ავტორიზაცია სავალდებულოა. გთხოვთ თავიდან გახსნათ აღდგენის ბმული.", {
+        status: 401,
+        code: "missing_access_token",
+        endpoint: "user"
+      });
+    }
+    return await supabaseAuthFetch("user", {
+      method: "PUT",
+      accessToken: token,
+      body: { password: normalizedPassword }
+    });
+  }
+
+  async function completeAuthFromHashTokens({ accessToken, refreshToken = "", expiresIn = 3600 } = {}) {
+    const token = String(accessToken || "").trim();
+    if (!token) return null;
+    const remoteUser = await supabaseAuthFetch("user", {
+      method: "GET",
+      accessToken: token
+    });
+    if (!remoteUser?.id) return null;
+    writeSession({
+      access_token: token,
+      refresh_token: String(refreshToken || ""),
+      expires_in: Number(expiresIn) || 3600,
+      user: remoteUser
+    });
+    try {
+      const existingProfile = await fetchProfile(remoteUser.id, { force: true, accessToken: token });
+      if (!existingProfile) {
+        const meta = remoteUser.user_metadata || {};
+        const synced = await upsertProfileRow(remoteUser.id, {
+          name: meta.name || meta.full_name || String(remoteUser.email || "").split("@")[0] || "მომხმარებელი",
+          location: meta.location || "",
+          avatar: meta.avatar || meta.avatar_url || ""
+        }, token);
+        if (!synced) {
+          cacheProfile(normalizeProfile(null, remoteUser));
+        }
+      }
+    } catch (profileErr) {
+      console.warn("[BMA Profile Sync]", profileErr);
+      cacheProfile(normalizeProfile(null, remoteUser));
+    }
+    notifyAuthChange();
+    return currentUser();
+  }
+
+  async function verifyEmailTokenHash({ tokenHash, type = "signup" } = {}) {
+    const cleanHash = String(tokenHash || "").trim();
+    const cleanType = String(type || "signup").trim().toLowerCase();
+    if (!cleanHash) return null;
+    const authData = await supabaseAuthFetch("verify", {
+      method: "POST",
+      body: {
+        token_hash: cleanHash,
+        type: cleanType
+      }
+    });
+    const accessToken = authData?.access_token || authData?.session?.access_token || "";
+    const refreshToken = authData?.refresh_token || authData?.session?.refresh_token || "";
+    const expiresIn = authData?.expires_in || authData?.session?.expires_in || 3600;
+    const verifiedUser = authData?.user?.id ? authData.user : null;
+    if (cleanType === "recovery" && accessToken) {
+      return { type: "recovery", accessToken, refreshToken, expiresIn, user: verifiedUser };
+    }
+    if (accessToken && verifiedUser?.id) {
+      writeSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: expiresIn,
+        user: verifiedUser
+      });
+      try {
+        const existingProfile = await fetchProfile(verifiedUser.id, { force: true, accessToken });
+        if (!existingProfile) {
+          const meta = verifiedUser.user_metadata || {};
+          const synced = await upsertProfileRow(verifiedUser.id, {
+            name: meta.name || meta.full_name || String(verifiedUser.email || "").split("@")[0] || "მომხმარებელი",
+            location: meta.location || "",
+            avatar: meta.avatar || meta.avatar_url || ""
+          }, accessToken);
+          if (!synced) {
+            cacheProfile(normalizeProfile(null, verifiedUser));
+          }
+        }
+      } catch (profileErr) {
+        console.warn("[BMA Profile Sync]", profileErr);
+        cacheProfile(normalizeProfile(null, verifiedUser));
+      }
+      notifyAuthChange();
+      return { type: cleanType, user: currentUser() };
+    }
+    if (verifiedUser?.id) {
+      return { type: cleanType, user: normalizeProfile(null, verifiedUser), verifiedOnly: true };
+    }
+    return { type: cleanType, user: null, verifiedOnly: true };
+  }
+
+  let pendingAuthCallback = null;
+  function emitAuthCallback(payload) {
+    pendingAuthCallback = payload;
+    document.dispatchEvent(new CustomEvent("bma:authcallback", { detail: payload }));
+  }
+  function consumePendingAuthCallback() {
+    const payload = pendingAuthCallback;
+    pendingAuthCallback = null;
+    return payload;
+  }
+
+  async function processIncomingAuthCallback() {
+    const rawHash = String(window.location.hash || "");
+    const hashParams = rawHash.length > 1 ? new URLSearchParams(rawHash.slice(1)) : new URLSearchParams();
+    const searchParams = new URLSearchParams(window.location.search || "");
+
+    const callbackError = hashParams.get("error") || searchParams.get("error") || "";
+    const callbackErrorCode = hashParams.get("error_code") || searchParams.get("error_code") || "";
+    const callbackErrorDesc = String(hashParams.get("error_description") || searchParams.get("error_description") || "").replace(/\+/g, " ").trim();
+    const accessToken = hashParams.get("access_token") || "";
+    const refreshToken = hashParams.get("refresh_token") || "";
+    const expiresIn = Number(hashParams.get("expires_in") || 3600);
+    const hashType = String(hashParams.get("type") || "").toLowerCase();
+    const tokenHash = searchParams.get("token_hash") || "";
+    const queryType = String(searchParams.get("type") || "signup").toLowerCase();
+
+    const hasCallback = Boolean(callbackError || callbackErrorCode || callbackErrorDesc || accessToken || tokenHash);
+    if (!hasCallback) return false;
+
+    // Strip sensitive token and error parameters from the URL immediately.
+    ["error", "error_code", "error_description", "token_hash", "type"].forEach(key => {
+      if (searchParams.has(key)) searchParams.delete(key);
+    });
+    const cleanSearch = searchParams.toString();
+    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}`;
+    try {
+      window.history.replaceState(null, "", cleanUrl);
+    } catch {
+      // Ignore history restrictions.
+    }
+
+    if (callbackError || callbackErrorCode || callbackErrorDesc) {
+      const mapped = mapSupabaseAuthError(
+        {
+          error: callbackError,
+          error_code: callbackErrorCode,
+          error_description: callbackErrorDesc
+        },
+        "verify"
+      );
+      emitAuthCallback({
+        status: "error",
+        type: hashType || queryType || "verify",
+        errorCode: callbackErrorCode || callbackError || "callback_error",
+        message: mapped
+      });
+      return true;
+    }
+
+    if (hashType === "recovery" && accessToken) {
+      emitAuthCallback({
+        status: "recovery",
+        type: "recovery",
+        accessToken
+      });
+      return true;
+    }
+
+    if (accessToken) {
+      try {
+        const user = await completeAuthFromHashTokens({ accessToken, refreshToken, expiresIn });
+        if (user) {
+          emitAuthCallback({
+            status: "success",
+            type: hashType || "signup",
+            user,
+            message: hashType === "signup" || hashType === "email"
+              ? "ელფოსტა წარმატებით დადასტურდა! თქვენ უკვე შესული ხართ ანგარიშში."
+              : "შესვლა წარმატებით შესრულდა"
+          });
+        } else {
+          emitAuthCallback({
+            status: "error",
+            type: hashType || "signup",
+            errorCode: "verify_missing_user",
+            message: "ელფოსტის დადასტურება ვერ დასრულდა. გთხოვთ სცადოთ შესვლა ან თავიდან გახსნათ ბმული."
+          });
+        }
+      } catch (err) {
+        emitAuthCallback({
+          status: "error",
+          type: hashType || "signup",
+          errorCode: err?.code || "verify_failed",
+          message: err?.message || "ელფოსტის დადასტურება ვერ მოხერხდა. გთხოვთ სცადოთ შესვლა."
+        });
+      }
+      return true;
+    }
+
+    if (tokenHash) {
+      try {
+        const result = await verifyEmailTokenHash({ tokenHash, type: queryType });
+        if (result?.type === "recovery" && result.accessToken) {
+          emitAuthCallback({
+            status: "recovery",
+            type: "recovery",
+            accessToken: result.accessToken
+          });
+        } else if (result?.user && !result.verifiedOnly) {
+          emitAuthCallback({
+            status: "success",
+            type: result.type || "signup",
+            user: result.user,
+            message: "ელფოსტა წარმატებით დადასტურდა! თქვენ უკვე შესული ხართ ანგარიშში."
+          });
+        } else {
+          emitAuthCallback({
+            status: "verified_only",
+            type: result?.type || "signup",
+            message: "ელფოსტა წარმატებით დადასტურდა! ახლა შეგიძლიათ გაიაროთ შესვლა."
+          });
+        }
+      } catch (err) {
+        emitAuthCallback({
+          status: "error",
+          type: queryType || "signup",
+          errorCode: err?.code || "verify_failed",
+          message: err?.message || "ელფოსტის დადასტურება ვერ მოხერხდა. გთხოვთ სცადოთ შესვლა."
+        });
+      }
+      return true;
+    }
+
+    return false;
+  }
+
   async function login(email, password) {
     const normalizedEmail = String(email || "").trim().toLowerCase();
     const rawPassword = String(password ?? "").trim();
     if (!REGISTRATION_EMAIL_PATTERN.test(normalizedEmail)) {
-      throw new Error("შეიყვანეთ ელფოსტის სწორი ფორმატი.");
+      throw createAuthError("შეიყვანეთ ელფოსტის სწორი ფორმატი.", {
+        status: 400,
+        code: "client_invalid_email",
+        endpoint: "token?grant_type=password"
+      });
     }
     if (!rawPassword) {
-      throw new Error("ელფოსტა ან პაროლი არასწორია.");
+      throw createAuthError("შეიყვანეთ პაროლი.", {
+        status: 400,
+        code: "client_empty_password",
+        endpoint: "token?grant_type=password"
+      });
     }
 
     const authData = await supabaseAuthFetch("token?grant_type=password", {
@@ -705,25 +1066,42 @@
       body: { email: normalizedEmail, password: rawPassword }
     });
 
-    if (!authData?.access_token || !authData?.user?.id) {
-      throw new Error("ავტორიზაცია ვერ მოხერხდა.");
+    const loginAccessToken = authData?.access_token || authData?.session?.access_token || "";
+    const loginUser = authData?.user?.id ? authData.user : null;
+    if (!loginAccessToken || !loginUser?.id) {
+      throw createAuthError("ავტორიზაცია ვერ მოხერხდა.", {
+        status: 500,
+        code: "login_missing_session",
+        rawMessage: "Missing access_token or user.id in login response",
+        endpoint: "token?grant_type=password"
+      });
     }
 
-    writeSession(authData);
-    const existingProfile = await fetchProfile(authData.user.id, {
-      force: true,
-      accessToken: authData.access_token
+    writeSession({
+      access_token: loginAccessToken,
+      refresh_token: authData?.refresh_token || authData?.session?.refresh_token || "",
+      expires_in: authData?.expires_in || authData?.session?.expires_in || 3600,
+      user: loginUser
     });
-    if (!existingProfile) {
-      const meta = authData.user.user_metadata || {};
-      const synced = await upsertProfileRow(authData.user.id, {
-        name: meta.name || meta.full_name || normalizedEmail.split("@")[0] || "მომხმარებელი",
-        location: meta.location || "",
-        avatar: meta.avatar || meta.avatar_url || ""
-      }, authData.access_token);
-      if (!synced) {
-        cacheProfile(normalizeProfile(null, authData.user));
+    try {
+      const existingProfile = await fetchProfile(loginUser.id, {
+        force: true,
+        accessToken: loginAccessToken
+      });
+      if (!existingProfile) {
+        const meta = loginUser.user_metadata || {};
+        const synced = await upsertProfileRow(loginUser.id, {
+          name: meta.name || meta.full_name || normalizedEmail.split("@")[0] || "მომხმარებელი",
+          location: meta.location || "",
+          avatar: meta.avatar || meta.avatar_url || ""
+        }, loginAccessToken);
+        if (!synced) {
+          cacheProfile(normalizeProfile(null, loginUser));
+        }
       }
+    } catch (profileErr) {
+      console.warn("[BMA Profile Sync]", profileErr);
+      cacheProfile(normalizeProfile(null, loginUser));
     }
     notifyAuthChange();
     return currentUser();
@@ -1166,15 +1544,6 @@
       return;
     }
 
-    // Signed-in utility Messages icon stays beside the Account icon.
-    const messagesLink = document.createElement("a");
-    messagesLink.className = "account-nav-link messages-nav-link";
-    messagesLink.href = "messages.html";
-    messagesLink.setAttribute("aria-label", "შეტყობინებები");
-    messagesLink.setAttribute("title", "შეტყობინებები");
-    messagesLink.innerHTML = `<span class="messages-icon" aria-hidden="true">✉</span><span class="messages-label">შეტყობინებები</span>`;
-    actions.insertBefore(messagesLink, loginButton);
-
     trigger.setAttribute("aria-label", user.name || "ჩემი პროფილი");
     trigger.setAttribute("title", user.name || "ჩემი პროფილი");
     trigger.setAttribute("aria-haspopup", "menu");
@@ -1236,12 +1605,6 @@
     editProfileLink.setAttribute("role", "menuitem");
     editProfileLink.textContent = "პროფილის რედაქტირება";
 
-    const messagesMenuLink = document.createElement("a");
-    messagesMenuLink.className = "account-dropdown-item";
-    messagesMenuLink.href = "messages.html";
-    messagesMenuLink.setAttribute("role", "menuitem");
-    messagesMenuLink.textContent = "შეტყობინებები";
-
     const divider = document.createElement("hr");
     divider.className = "account-dropdown-divider";
 
@@ -1259,7 +1622,7 @@
       }
     });
 
-    menu.append(header, profileLink, editProfileLink, messagesMenuLink, divider, logoutBtn);
+    menu.append(header, profileLink, editProfileLink, divider, logoutBtn);
 
     trigger.addEventListener("click", event => {
       event.stopPropagation();
@@ -1297,6 +1660,12 @@
     fetchProfile,
     fetchProfilesByIds,
     register,
+    resendConfirmationEmail,
+    requestPasswordReset,
+    updatePassword,
+    completeAuthFromHashTokens,
+    verifyEmailTokenHash,
+    consumePendingAuthCallback,
     login,
     logout,
     updateProfile,
@@ -1319,8 +1688,10 @@
     loginButton.addEventListener("click", redirectToLogin);
   }
   updateAccountNavigation();
-  // Validate stored Supabase session and refresh profile data asynchronously on page load.
-  if (readSession()) {
-    hydrateSession();
-  }
+  // Handle incoming Supabase verification/recovery callbacks before validating any old stored session.
+  processIncomingAuthCallback().then(handled => {
+    if (!handled && readSession()) {
+      hydrateSession();
+    }
+  });
 })();

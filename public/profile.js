@@ -155,10 +155,7 @@ function renderProfile() {
   document.getElementById("editProfileButton").hidden = !isOwner;
   document.getElementById("logoutButton").hidden = !isOwner;
   deleteAccountButton.hidden = !isOwner;
-  document.getElementById("myMessagesLink").hidden = !isOwner;
   profileMessage.hidden = Boolean(isOwner);
-  document.getElementById("myMessagesLink").href =
-    `messages.html?from=profile&profileUser=${encodeURIComponent(user.id)}`;
   profileMessage.href = window.BMAAuth.conversationUrl(user.id);
   window.applyBmaLanguage?.();
 }
