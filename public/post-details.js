@@ -649,12 +649,15 @@
     loadPostMedia(card);
 
     const canManage = canManageActivePost(card.dataset.authorId || card.dataset.userId || "");
-    const user = window.BMAAuth?.currentUser?.();
-    const uid = String(user?.id || "");
-    const isOwner = Boolean(uid && (uid === String(card.dataset.authorId || "") || uid === String(card.dataset.userId || "")));
+    const canDelete = window.BMAAuth?.canDeletePost
+      ? window.BMAAuth.canDeletePost({
+          authorId: card.dataset.authorId || "",
+          userId: card.dataset.userId || ""
+        })
+      : canManage;
     closeToggleButton.hidden = !canManage;
     editButton.hidden = !(canManage && typeof window.BMAOpenEditPostModal === "function");
-    deleteButton.hidden = !isOwner;
+    deleteButton.hidden = !canDelete;
     setError();
     overlay.hidden = false;
     document.body.style.overflow = "hidden";
@@ -742,15 +745,16 @@
   });
 
   deleteButton.addEventListener("click", async () => {
-    const user = window.BMAAuth?.currentUser?.();
-    const uid = String(user?.id || "");
-    const isOwner = Boolean(
-      activePostId && uid && (
-        uid === String(activeAuthorId || "")
-        || uid === String(activePostObj?.userId || "")
-      )
-    );
-    if (!isOwner) {
+    if (deleteButton.disabled) return;
+    const candidate = activePostObj || {
+      id: activePostId,
+      authorId: activeAuthorId || "",
+      userId: activePostObj?.userId || ""
+    };
+    const canDelete = window.BMAAuth?.canDeletePost
+      ? window.BMAAuth.canDeletePost(candidate)
+      : canManageActivePost(activeAuthorId || activePostObj?.userId || "");
+    if (!activePostId || !canDelete) {
       const msg = "განცხადება ვერ მოიძებნა ან წაშლის უფლება არ გაქვთ.";
       setError(msg);
       showDetailToast(msg);
@@ -759,25 +763,33 @@
 
     const isEnglish = window.bmaLanguage?.() === "en";
     const confirmMessage = isEnglish
-      ? "Delete this post? This action cannot be undone."
-      : "დარწმუნებული ხართ, რომ გსურთ განცხადების წაშლა?";
+      ? "Delete this post permanently? This action cannot be undone."
+      : "დარწმუნებული ხართ, რომ გსურთ განცხადების სამუდამოდ წაშლა? ამ მოქმედების გაუქმება შეუძლებელია.";
     if (!await window.BMAConfirm(confirmMessage, {
       title: isEnglish ? "Delete post" : "განცხადების წაშლა",
       confirmLabel: isEnglish ? "Delete" : "წაშლა",
       cancelLabel: isEnglish ? "Cancel" : "გაუქმება"
     })) return;
 
+    const originalLabel = deleteButton.textContent;
+    setError();
     deleteButton.disabled = true;
+    deleteButton.classList.add("is-deleting");
+    deleteButton.textContent = isEnglish ? "Deleting..." : "იშლება...";
     try {
-      await window.BMAAuth.deletePost(activePostId, activePostObj);
+      await window.BMAAuth.deletePost(activePostId, candidate);
       closeModal();
-      showDetailToast("განცხადება წაიშალა.");
+      showDetailToast("განცხადება სამუდამოდ წაიშალა.");
     } catch (error) {
+      console.error("[BMA Detail Delete Failed]", { postId: activePostId, message: error?.message });
       const msg = error.message || "განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.";
       setError(msg);
       showDetailToast(msg);
     } finally {
       deleteButton.disabled = false;
+      deleteButton.classList.remove("is-deleting");
+      deleteButton.textContent = originalLabel;
+      window.applyBmaLanguage?.();
     }
   });
 
@@ -866,11 +878,10 @@
     renderActiveMedia();
 
     const canManage = canManageActivePost(postObj.authorId || postObj.userId || "");
-    const user = window.BMAAuth?.currentUser?.();
-    const uid = String(user?.id || "");
+    const canDelete = window.BMAAuth?.canDeletePost ? window.BMAAuth.canDeletePost(postObj) : canManage;
     closeToggleButton.hidden = !canManage;
     editButton.hidden = !(canManage && typeof window.BMAOpenEditPostModal === "function");
-    deleteButton.hidden = !(uid && (uid === String(postObj.authorId || "") || uid === String(postObj.userId || "")));
+    deleteButton.hidden = !canDelete;
     setError();
     overlay.hidden = false;
     document.body.style.overflow = "hidden";

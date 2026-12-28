@@ -140,8 +140,10 @@ const closedNoticeHtml=closed
 const topBadgesHtml=renderStatusBadgesHtml(post);
 const activeUser=window.BMAAuth?.currentUser?.();
 const ownerUid=String(activeUser?.id||"").trim();
-const isOwnPost=Boolean(ownerUid&&(ownerUid===String(post.authorId||"").trim()||ownerUid===String(post.userId||"").trim()));
-const deleteBtnHtml=isOwnPost
+const canDelete=window.BMAAuth?.canDeletePost
+?window.BMAAuth.canDeletePost(post)
+:Boolean(ownerUid&&(ownerUid===String(post.authorId||"").trim()||ownerUid===String(post.userId||"").trim()));
+const deleteBtnHtml=canDelete
 ?`<button type="button" class="post-delete-button" data-post-id="${escapeHtml(post.id)}" aria-label="განცხადების წაშლა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm1 6h2v8h-2V9zm4 0h2v8h-2V9zM6 9h2v10h8V9h2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9z"/></svg><span>წაშლა</span></button>`
 :"";
 return`<article class="post-card is-clickable ${mediaItems.length?"has-image":""}${closed?" is-closed":""}" data-id="${escapeHtml(post.id)}" data-category="${escapeHtml(post.category)}" data-category-label="${escapeHtml(categoryLabel)}" data-status-key="${escapeHtml(statusKey)}" data-listing-status="${escapeHtml(listingLabel)}" data-is-closed="${closed?"true":"false"}" data-lat="${escapeHtml(latVal)}" data-lng="${escapeHtml(lngVal)}" data-formatted-address="${escapeHtml(postLocation)}" data-phone="${escapeHtml(closed?"":postPhone)}" data-author-id="${escapeHtml(post.authorId||"")}" data-user-id="${escapeHtml(post.userId||"")}" data-author-name="${escapeHtml(authorName)}" data-author-avatar="${escapeHtml(authorAvatar)}" data-author-location="${escapeHtml(authorLocation)}"><div class="post-card-top"><div class="post-card-top-main">${author}${topBadgesHtml}</div><button class="favorite ${saved?"saved":""}" type="button" aria-pressed="${saved}" aria-label="${favoriteLabel}" title="${favoriteLabel}">★</button></div><div class="post-text"><h3>${escapeHtml(post.title)}</h3><p>${escapeHtml(post.description)}</p>${locationRowHtml}${closedNoticeHtml}</div>${mediaHtml}<div class="post-card-actions"><button type="button" class="share-button" data-post-id="${escapeHtml(post.id)}" data-post-title="${escapeHtml(post.title)}" aria-label="გაზიარება"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a3 3 0 1 0-2.83-4H15a3 3 0 0 0 .18 1.01L8.9 8.71a3 3 0 1 0 0 6.58l6.28 3.7A3 3 0 1 0 16 17a3 3 0 0 0-.2.01l-6.25-3.68a3.1 3.1 0 0 0 0-2.66l6.25-3.68A3 3 0 0 0 18 8z"/></svg><span>გაზიარება</span></button>${deleteBtnHtml}<span class="post-hidden-meta" hidden><span class="badge ${escapeHtml(post.badge||"")}">${escapeHtml(listingLabel)}</span><span class="meta-pill">${escapeHtml(post.date||"დღეს")}</span><span class="card-location">📍 ${escapeHtml(postLocation)}</span></span></div></article>`;
@@ -791,12 +793,12 @@ if(deleteBtn){
 event.preventDefault();
 event.stopPropagation();
 const postId=String(deleteBtn.dataset.postId||deleteBtn.closest(".post-card")?.dataset.id||"").trim();
-if(!postId)return;
+if(!postId||deleteBtn.disabled)return;
 (async()=>{
 const isEnglish=window.bmaLanguage?.()==="en";
 const confirmMessage=isEnglish
-?"Delete this post? This action cannot be undone."
-:"დარწმუნებული ხართ, რომ გსურთ განცხადების წაშლა?";
+?"Delete this post permanently? This action cannot be undone."
+:"დარწმუნებული ხართ, რომ გსურთ განცხადების სამუდამოდ წაშლა? ამ მოქმედების გაუქმება შეუძლებელია.";
 const confirmed=window.BMAConfirm
 ?await window.BMAConfirm(confirmMessage,{
 title:isEnglish?"Delete post":"განცხადების წაშლა",
@@ -806,16 +808,24 @@ cancelLabel:isEnglish?"Cancel":"გაუქმება"
 :false;
 if(!confirmed)return;
 const targetPost=approvedPostsCache.find(p=>String(p.id)===postId)||null;
-const previousCache=[...approvedPostsCache];
+const labelEl=deleteBtn.querySelector("span");
+const originalLabel=labelEl?labelEl.textContent:deleteBtn.textContent;
 deleteBtn.disabled=true;
-approvedPostsCache=approvedPostsCache.filter(p=>String(p.id)!==postId);
-renderPosts(activePostCategory,activePostSearch);
+deleteBtn.classList.add("is-deleting");
+if(labelEl)labelEl.textContent=isEnglish?"Deleting...":"იშლება...";
+else deleteBtn.textContent=isEnglish?"Deleting...":"იშლება...";
 try{
 await window.BMAAuth.deletePost(postId,targetPost);
-showToast("განცხადება წაიშალა.");
-}catch(error){
-approvedPostsCache=previousCache;
+approvedPostsCache=approvedPostsCache.filter(p=>String(p.id)!==postId);
 renderPosts(activePostCategory,activePostSearch);
+showToast("განცხადება სამუდამოდ წაიშალა.");
+}catch(error){
+console.error("[BMA Feed Delete Failed]",{postId,message:error?.message});
+deleteBtn.disabled=false;
+deleteBtn.classList.remove("is-deleting");
+if(labelEl)labelEl.textContent=originalLabel;
+else deleteBtn.textContent=originalLabel;
+window.applyBmaLanguage?.();
 showToast(error?.message||"განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.",4500);
 }
 })();

@@ -141,6 +141,7 @@
       user: {
         id: String(authData.user.id),
         email: String(authData.user.email || ""),
+        app_metadata: authData.user.app_metadata || {},
         user_metadata: authData.user.user_metadata || {},
         created_at: authData.user.created_at || new Date().toISOString()
       }
@@ -585,6 +586,7 @@
           latestSession.user = {
             id: String(remoteUser.id),
             email: String(remoteUser.email || latestSession.user.email || ""),
+            app_metadata: remoteUser.app_metadata || latestSession.user.app_metadata || {},
             user_metadata: remoteUser.user_metadata || latestSession.user.user_metadata || {},
             created_at: remoteUser.created_at || latestSession.user.created_at
           };
@@ -1369,9 +1371,40 @@
     return sent;
   }
 
+  function isModerator(userOverride = null) {
+    const sessionUser = readSession()?.user || null;
+    const candidate = userOverride || sessionUser || currentUser();
+    if (!candidate) return false;
+    const email = String(candidate.email || sessionUser?.email || "").trim().toLowerCase();
+    const appRole = String(candidate.app_metadata?.role || sessionUser?.app_metadata?.role || "").trim().toLowerCase();
+    const userRole = String(candidate.user_metadata?.role || sessionUser?.user_metadata?.role || "").trim().toLowerCase();
+    return appRole === "moderator"
+      || appRole === "admin"
+      || userRole === "moderator"
+      || userRole === "admin"
+      || email === "miminoshvililuka002@gmail.com";
+  }
+
+  function canDeletePost(post) {
+    if (!post) return false;
+    const user = currentUser();
+    if (!user?.id) return false;
+    const uid = String(user.id).trim();
+    const isOwner = Boolean(
+      uid && (
+        uid === String(post.authorId ?? post.author_id ?? "").trim()
+        || uid === String(post.userId ?? post.user_id ?? "").trim()
+      )
+    );
+    return isOwner || isModerator();
+  }
+
   async function deletePost(postId, postHint = null) {
     const user = currentUser();
-    if (!user) throw new Error("განცხადების წასაშლელად შედით ანგარიშში.");
+    const accessToken = await getAccessToken();
+    if (!user?.id || !accessToken) {
+      throw new Error("განცხადების წასაშლელად შედით ანგარიშში.");
+    }
 
     if (window.BMAPosts) {
       let post = null;
@@ -1381,18 +1414,22 @@
         console.warn("[BMA Post Delete Lookup]", lookupError);
       }
       const target = post || postHint;
-      const uid = String(user.id);
+      const uid = String(user.id).trim();
       const isOwner = Boolean(
         target && (
-          String(target.authorId || "") === uid
-          || String(target.userId || "") === uid
+          uid === String(target.authorId ?? target.author_id ?? "").trim()
+          || uid === String(target.userId ?? target.user_id ?? "").trim()
         )
       );
-      if (!target || !isOwner) {
+      const userIsModerator = isModerator();
+      if (!target || (!isOwner && !userIsModerator)) {
         throw new Error("განცხადება ვერ მოიძებნა ან წაშლის უფლება არ გაქვთ.");
       }
-      await window.BMAPosts.deletePost(postId, { post: target });
-      return;
+      return await window.BMAPosts.deletePost(postId, {
+        post: target,
+        accessToken,
+        requireModerator: !isOwner && userIsModerator
+      });
     }
 
     throw new Error("განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.");
@@ -1674,6 +1711,8 @@
     conversationUrl,
     startConversation,
     sendMessage,
+    isModerator,
+    canDeletePost,
     deletePost,
     updateMessage,
     deleteMessage,

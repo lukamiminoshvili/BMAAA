@@ -182,13 +182,15 @@ if (pageGrid) {
 
     const activeUser = window.BMAAuth?.currentUser?.();
     const ownerUid = String(activeUser?.id || "").trim();
-    const isOwnPost = Boolean(
-      ownerUid && (
-        ownerUid === String(post.authorId || "").trim()
-        || ownerUid === String(post.userId || "").trim()
-      )
-    );
-    if (isOwnPost) {
+    const canDelete = window.BMAAuth?.canDeletePost
+      ? window.BMAAuth.canDeletePost(post)
+      : Boolean(
+          ownerUid && (
+            ownerUid === String(post.authorId || "").trim()
+            || ownerUid === String(post.userId || "").trim()
+          )
+        );
+    if (canDelete) {
       const deleteButton = document.createElement("button");
       deleteButton.className = "post-delete-button";
       deleteButton.type = "button";
@@ -228,11 +230,11 @@ if (pageGrid) {
     event.stopPropagation();
     const card = deleteBtn.closest(".listing-card");
     const postId = String(deleteBtn.dataset.postId || card?.dataset.id || "").trim();
-    if (!postId || !card) return;
+    if (!postId || !card || deleteBtn.disabled) return;
     const isEnglish = window.bmaLanguage?.() === "en";
     const confirmMessage = isEnglish
-      ? "Delete this post? This action cannot be undone."
-      : "დარწმუნებული ხართ, რომ გსურთ განცხადების წაშლა?";
+      ? "Delete this post permanently? This action cannot be undone."
+      : "დარწმუნებული ხართ, რომ გსურთ განცხადების სამუდამოდ წაშლა? ამ მოქმედების გაუქმება შეუძლებელია.";
     const confirmed = window.BMAConfirm
       ? await window.BMAConfirm(confirmMessage, {
           title: isEnglish ? "Delete post" : "განცხადების წაშლა",
@@ -242,21 +244,26 @@ if (pageGrid) {
       : false;
     if (!confirmed) return;
 
-    const parent = card.parentNode;
-    const nextSibling = card.nextSibling;
     const postHint = {
       id: postId,
       authorId: card.dataset.authorId || "",
       userId: card.dataset.userId || ""
     };
+    const originalLabel = deleteBtn.textContent;
     deleteBtn.disabled = true;
-    card.remove();
+    deleteBtn.classList.add("is-deleting");
+    deleteBtn.textContent = isEnglish ? "Deleting..." : "იშლება...";
     try {
       await window.BMAAuth.deletePost(postId, postHint);
-      showPageToast("განცხადება წაიშალა.");
+      card.remove();
+      renderListingPage();
+      showPageToast("განცხადება სამუდამოდ წაიშალა.");
     } catch (error) {
-      if (parent) parent.insertBefore(card, nextSibling);
+      console.error("[BMA Page Delete Failed]", { postId, message: error?.message });
       deleteBtn.disabled = false;
+      deleteBtn.classList.remove("is-deleting");
+      deleteBtn.textContent = originalLabel;
+      window.applyBmaLanguage?.();
       showPageToast(error?.message || "განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.");
     }
   });

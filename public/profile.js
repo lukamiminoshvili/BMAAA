@@ -21,6 +21,24 @@ let profileSaving = false;
 let removeProfilePicture = false;
 let editReturnFocus = null;
 let suppressAuthRedirect = false;
+const renderedProfilePosts = new Map();
+
+function showProfileToast(message) {
+  let toast = document.getElementById("toast") || document.querySelector(".toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toast";
+    toast.className = "toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  window.applyBmaLanguage?.();
+  toast.classList.add("show");
+  clearTimeout(showProfileToast.timer);
+  showProfileToast.timer = window.setTimeout(() => toast.classList.remove("show"), 3200);
+}
 
 const profileContactIcons = {
   location: `<svg class="profile-contact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`,
@@ -181,6 +199,10 @@ async function renderUserPosts() {
     approved: "დადასტურებულია",
     rejected: "უარყოფილია"
   };
+  renderedProfilePosts.clear();
+  posts.forEach(post => {
+    if (post?.id != null) renderedProfilePosts.set(String(post.id), post);
+  });
   host.innerHTML = posts.map(post => {
     const rawPhoto = Array.isArray(post.photos) && post.photos.length ? post.photos[0] : post.photo;
     const isSafePhoto = window.BMAPosts?.isSafeImageSrc
@@ -195,8 +217,9 @@ async function renderUserPosts() {
     const mapsUrl = window.BMAPosts?.getGoogleMapsUrl ? window.BMAPosts.getGoogleMapsUrl(post) : "";
     const moderationLabel = moderationLabels[post.status] || "";
     const moderationClass = post.status === "approved" ? "approved" : post.status === "rejected" ? "rejected" : "pending";
+    const canDelete = window.BMAAuth?.canDeletePost ? window.BMAAuth.canDeletePost(post) : isOwner;
     return `
-      <article class="profile-post-card${isClosed ? " is-closed" : ""}">
+      <article class="profile-post-card${isClosed ? " is-closed" : ""}" data-post-id="${escapeProfileText(String(post.id))}">
         ${photo ? `<img src="${escapeProfileText(photo)}" alt="${escapeProfileText(post.title)}">` : `<div class="profile-post-placeholder" aria-hidden="true">BMA</div>`}
         <div class="profile-post-content">
           <div class="badge-row">
@@ -213,7 +236,7 @@ async function renderUserPosts() {
           <div class="profile-post-actions">
             ${post.status === "approved" ? `<a class="secondary-card-button profile-post-view" href="${escapeProfileText(postUrl)}">განცხადების ნახვა</a>` : ""}
             ${isOwner ? `<button class="post-close-toggle-button profile-post-toggle-closed${isClosed ? " is-reopen" : ""}" type="button" data-post-id="${escapeProfileText(String(post.id))}" data-is-closed="${isClosed ? "true" : "false"}">${isClosed ? "თავიდან გახსნა" : "ნაპოვნია / დაიხურა"}</button>` : ""}
-            ${isOwner ? `<button class="logout-button profile-post-delete" type="button" data-post-id="${escapeProfileText(String(post.id))}">განცხადების წაშლა</button>` : ""}
+            ${canDelete ? `<button class="logout-button profile-post-delete" type="button" data-post-id="${escapeProfileText(String(post.id))}">განცხადების წაშლა</button>` : ""}
           </div>
           <p class="profile-post-error" role="alert" hidden></p>
         </div>
@@ -245,26 +268,48 @@ document.getElementById("profilePosts").addEventListener("click", async event =>
   }
 
   const deleteButton = event.target.closest(".profile-post-delete");
-  if (!deleteButton) return;
+  if (!deleteButton || deleteButton.disabled) return;
 
+  const postId = String(deleteButton.dataset.postId || "").trim();
   const postCard = deleteButton.closest(".profile-post-card");
   const errorMessage = postCard.querySelector(".profile-post-error");
-  const user = window.BMAAuth.currentUser();
-  if (!user || String(user.id) !== String(profileUser.id)) {
+  const postHint = renderedProfilePosts.get(postId) || null;
+  const canDelete = window.BMAAuth?.canDeletePost
+    ? window.BMAAuth.canDeletePost(postHint || { authorId: profileUser?.id })
+    : Boolean(window.BMAAuth?.currentUser?.() && String(window.BMAAuth.currentUser().id) === String(profileUser.id));
+  if (!canDelete) {
     errorMessage.textContent = "განცხადება ვერ მოიძებნა ან წაშლის უფლება არ გაქვთ.";
     errorMessage.hidden = false;
     window.applyBmaLanguage?.();
     return;
   }
 
-  const confirmMessage = window.bmaLanguage?.() === "en"
-    ? "Delete this post? This action cannot be undone."
-    : "დარწმუნებული ხართ, რომ გსურთ განცხადების წაშლა?";
-  if (!await window.BMAConfirm(confirmMessage)) return;
+  const isEnglish = window.bmaLanguage?.() === "en";
+  const confirmMessage = isEnglish
+    ? "Delete this post permanently? This action cannot be undone."
+    : "დარწმუნებული ხართ, რომ გსურთ განცხადების სამუდამოდ წაშლა? ამ მოქმედების გაუქმება შეუძლებელია.";
+  const confirmed = await window.BMAConfirm(confirmMessage, {
+    title: isEnglish ? "Delete post" : "განცხადების წაშლა",
+    confirmLabel: isEnglish ? "Delete" : "წაშლა",
+    cancelLabel: isEnglish ? "Cancel" : "გაუქმება"
+  });
+  if (!confirmed) return;
 
+  const originalLabel = deleteButton.textContent;
+  errorMessage.hidden = true;
+  errorMessage.textContent = "";
+  deleteButton.disabled = true;
+  deleteButton.classList.add("is-deleting");
+  deleteButton.textContent = isEnglish ? "Deleting..." : "იშლება...";
   try {
-    await window.BMAAuth.deletePost(deleteButton.dataset.postId);
+    await window.BMAAuth.deletePost(postId, postHint);
+    showProfileToast("განცხადება სამუდამოდ წაიშალა.");
+    await renderUserPosts();
   } catch (error) {
+    console.error("[BMA Profile Delete Failed]", { postId, message: error?.message });
+    deleteButton.disabled = false;
+    deleteButton.classList.remove("is-deleting");
+    deleteButton.textContent = originalLabel;
     errorMessage.textContent = error.message || "განცხადების წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.";
     errorMessage.hidden = false;
     window.applyBmaLanguage?.();
