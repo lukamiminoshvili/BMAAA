@@ -1286,40 +1286,74 @@
   async function deleteAccount() {
     const user = currentUser();
     const accessToken = await getAccessToken();
-    if (!user || !accessToken) {
+    if (!user?.id || !accessToken) {
       throw new Error("ანგარიშის წასაშლელად შედით ანგარიშში.");
     }
 
+    const endpoint = `${SUPABASE_URL}/rest/v1/rpc/delete_my_account`;
     let response;
     try {
-      response = await fetch("/api/account", {
-        method: "DELETE",
+      response = await fetch(endpoint, {
+        method: "POST",
         headers: {
+          apikey: SUPABASE_KEY,
           Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
           Accept: "application/json"
-        }
+        },
+        body: "{}"
       });
-    } catch {
-      throw new Error("ანგარიშის წაშლა ვერ მოხერხდა სერვერის შეცდომის გამო. ანგარიში არ წაშლილა.");
+    } catch (networkError) {
+      console.error("[BMA Account Delete Failed]", {
+        endpoint: "rpc/delete_my_account",
+        status: null,
+        code: "network_error",
+        message: networkError?.message || "Network error"
+      });
+      throw new Error("ანგარიშის წაშლა ვერ მოხერხდა ქსელის შეცდომის გამო. ანგარიში არ წაშლილა.");
     }
 
     const rawText = await response.text();
-    let payload = {};
+    let payload = null;
     if (rawText) {
       try {
         payload = JSON.parse(rawText);
       } catch {
-        payload = {};
+        payload = { message: rawText };
       }
     }
 
-    if (!response.ok || payload?.deleted !== true) {
-      const serverMessage = typeof payload?.error === "string" ? payload.error.trim() : "";
-      throw new Error(serverMessage || "ანგარიშის წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.");
+    if (!response.ok) {
+      const code = String(payload?.code || payload?.error_code || `HTTP_${response.status}`).trim();
+      const rawMessage = String(payload?.message || payload?.error_description || payload?.error || payload?.details || rawText || "").trim();
+      console.error("[BMA Account Delete Failed]", {
+        endpoint: "rpc/delete_my_account",
+        status: response.status,
+        code,
+        message: rawMessage,
+        details: payload
+      });
+      if (response.status === 401 || code === "P0001" && /not authenticated/i.test(rawMessage)) {
+        throw new Error("სესიის ვადა გავიდა. გთხოვთ თავიდან შეხვიდეთ ანგარიშში და სცადოთ წაშლა.");
+      }
+      if (code === "PGRST202" || response.status === 404) {
+        throw new Error("ანგარიშის წაშლის ფუნქცია (delete_my_account) მონაცემთა ბაზაში ვერ მოიძებნა.");
+      }
+      if (code === "42501" || response.status === 403) {
+        throw new Error("ანგარიშის წაშლის უფლება შეზღუდულია (RLS/permissions).");
+      }
+      if (code === "23503") {
+        throw new Error("ანგარიშის წაშლა ვერ მოხერხდა დაკავშირებული ჩანაწერების გამო. შეამოწმეთ ON DELETE CASCADE ბაზაში.");
+      }
+      throw new Error(
+        rawMessage
+          ? `ანგარიშის წაშლა ვერ მოხერხდა (${rawMessage}).`
+          : `ანგარიშის წაშლა ვერ მოხერხდა (HTTP ${response.status}).`
+      );
     }
 
     clearAllClientAuthAndStorage();
-    return { deleted: true };
+    return { deleted: true, method: "rpc" };
   }
 
   function getMessages() {

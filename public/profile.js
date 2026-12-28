@@ -481,13 +481,17 @@ deleteAccountButton.addEventListener("click", async () => {
   });
   if (!confirmed) return;
 
+  const originalDeleteLabel = deleteAccountButton.textContent;
   deleteAccountButton.disabled = true;
+  deleteAccountButton.textContent = isEnglish ? "Deleting..." : "იშლება...";
   suppressAuthRedirect = true;
   try {
     await window.BMAAuth.deleteAccount();
     window.location.href = isEnglish ? "index.html?accountDeleted=1&lang=en" : "index.html?accountDeleted=1";
   } catch (error) {
     suppressAuthRedirect = false;
+    console.error("[BMA Profile Account Delete Failed]", { message: error?.message });
+    deleteAccountButton.textContent = originalDeleteLabel;
     accountDeleteError.textContent = error.message || "ანგარიშის წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.";
     accountDeleteError.hidden = false;
     window.applyBmaLanguage?.();

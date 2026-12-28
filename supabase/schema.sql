@@ -190,7 +190,7 @@ create policy "Owners and moderators can delete posts"
 -- drop table if exists public.comments;
 
 -- 5. Permanent self-service account deletion RPC (strictly scoped to auth.uid())
-create or replace function public.delete_own_account()
+create or replace function public.delete_my_account()
 returns void
 language plpgsql
 security definer
@@ -200,7 +200,7 @@ declare
   v_uid uuid := auth.uid();
 begin
   if v_uid is null then
-    raise exception 'Authentication required' using errcode = '42501';
+    raise exception 'Not authenticated' using errcode = 'P0001';
   end if;
 
   delete from public.posts
@@ -215,5 +215,5 @@ begin
 end;
 $$;
 
-revoke all on function public.delete_own_account() from public, anon;
-grant execute on function public.delete_own_account() to authenticated;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

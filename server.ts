@@ -458,9 +458,9 @@ async function startServer() {
       }
     }
 
-    // Path B: Authenticated self-service deletion RPC (public.delete_own_account).
+    // Path B: Authenticated self-service deletion RPC (public.delete_my_account).
     try {
-      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_own_account`, {
+      const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_my_account`, {
         method: 'POST',
         headers: {
           apikey: SUPABASE_KEY,
@@ -490,7 +490,7 @@ async function startServer() {
         rpcRes.status === 404 ||
         errCode === 'PGRST202' ||
         errCode === '42883' ||
-        /could not find the function|function .*delete_own_account.* does not exist/i.test(errMsg)
+        /could not find the function|function .*delete_my_account.* does not exist/i.test(errMsg)
       ) {
         res.status(503).json({
           error: 'ანგარიშის სამუდამო წაშლა სერვერზე ჯერ არ არის კონფიგურირებული. სერვერზე დაამატეთ SUPABASE_SERVICE_ROLE_KEY ან გაუშვით განახლებული supabase/schema.sql.',
